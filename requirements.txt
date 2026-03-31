@@ -1,0 +1,59 @@
+# ── Web Framework ──
+fastapi
+uvicorn
+
+# ── Agents & Orchestration ──
+crewai
+langchain
+langchain-core
+langchain-openai
+langchain-anthropic
+langchain-community
+langchain-google-genai
+
+# ── LLM APIs ──
+anthropic
+openai
+
+# ── Vector Database ──
+chromadb
+
+# ── Search & Scraping ──
+tavily-python
+beautifulsoup4
+requests
+
+# ── SQL Database ──
+sqlalchemy
+psycopg2-binary
+alembic
+
+# ── CRM ──
+hubspot-api-client
+
+# ── Email ──
+sendgrid
+python-multipart
+mailtrap
+
+# ── Task Queue ──
+celery
+redis
+
+# ── Scheduling ──
+apscheduler
+
+# ── Dashboard ──
+streamlit
+plotly
+pandas
+
+# ── Utils ──
+python-dotenv
+pydantic
+pydantic-settings
+httpx
+
+# ── Testing ──
+pytest
+pytest-asyncio
