@@ -1,0 +1,126 @@
+{
+  "companies": [
+    {
+      "name": "vermeg",
+      "domain": "vermeg.com",
+      "tavily_results": [
+        {
+          "name": "Richard Mou",
+          "first_name": "Richard",
+          "last_name": "Mou",
+          "title": "CEO",
+          "email": "",
+          "email_status": "none",
+          "linkedin_url": "https://www.linkedin.com/in/richard-mou-52697044",
+          "phone": "",
+          "city": "",
+          "country": "",
+          "source": "tavily_search",
+          "title_score": 0.6
+        },
+        {
+          "name": "Jay Mistry",
+          "first_name": "Jay",
+          "last_name": "Mistry",
+          "title": "CTO",
+          "email": "",
+          "email_status": "none",
+          "linkedin_url": "https://www.linkedin.com/in/mistryjay",
+          "phone": "",
+          "city": "",
+          "country": "",
+          "source": "tavily_search",
+          "title_score": 1.0
+        },
+        {
+          "name": "Adem Jerbi",
+          "first_name": "Adem",
+          "last_name": "Jerbi",
+          "title": "Head of Engineering",
+          "email": "",
+          "email_status": "none",
+          "linkedin_url": "https://www.linkedin.com/in/adem-jerbi-b4b2a1294",
+          "phone": "",
+          "city": "",
+          "country": "",
+          "source": "tavily_search",
+          "title_score": 0.9
+        },
+        {
+          "name": "Andrew Ma",
+          "first_name": "Andrew",
+          "last_name": "Ma",
+          "title": "Chief Product Officer",
+          "email": "",
+          "email_status": "none",
+          "linkedin_url": "https://www.linkedin.com/in/andrew-ma-38a9bb3",
+          "phone": "",
+          "city": "",
+          "country": "",
+          "source": "tavily_search",
+          "title_score": 0.7
+        },
+        {
+          "name": "Wassim Bouaziz\u200f",
+          "first_name": "Wassim",
+          "last_name": "Bouaziz\u200f",
+          "title": "Chief Product Officer",
+          "email": "",
+          "email_status": "none",
+          "linkedin_url": "https://www.linkedin.com/in/wassimbouaziz",
+          "phone": "",
+          "city": "",
+          "country": "",
+          "source": "tavily_search",
+          "title_score": 0.7
+        },
+        {
+          "name": "Songyun Gao",
+          "first_name": "Songyun",
+          "last_name": "Gao",
+          "title": "Product Manager",
+          "email": "",
+          "email_status": "none",
+          "linkedin_url": "https://www.linkedin.com/in/songyun-gao-a2569055",
+          "phone": "",
+          "city": "",
+          "country": "",
+          "source": "tavily_search",
+          "title_score": 0.3
+        },
+        {
+          "name": "Wassel Dammak",
+          "first_name": "Wassel",
+          "last_name": "Dammak",
+          "title": "Product Manager",
+          "email": "",
+          "email_status": "none",
+          "linkedin_url": "https://www.linkedin.com/in/wassel-dammak-966ba84",
+          "phone": "",
+          "city": "",
+          "country": "",
+          "source": "tavily_search",
+          "title_score": 0.3
+        },
+        {
+          "name": "Michael Cheung",
+          "first_name": "Michael",
+          "last_name": "Cheung",
+          "title": "Chief Technology Officer",
+          "email": "",
+          "email_status": "none",
+          "linkedin_url": "https://www.linkedin.com/in/michaelcheung79",
+          "phone": "",
+          "city": "",
+          "country": "",
+          "source": "tavily_search",
+          "title_score": 1.0
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "total_companies": 1,
+    "tavily_found": 8
+  }
+}

@@ -1,6 +1,8 @@
 # ── Web Framework ──
 fastapi
 uvicorn
+python-dotenv
+scrapingbee
 
 # ── Agents & Orchestration ──
 crewai
@@ -22,6 +24,9 @@ chromadb
 tavily-python
 beautifulsoup4
 requests
+selenium
+webdriver-manager
+apify-client
 
 # ── SQL Database ──
 sqlalchemy

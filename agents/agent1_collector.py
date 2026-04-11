@@ -35,7 +35,7 @@ from datetime import datetime
 from langchain_openai import ChatOpenAI
 from langchain_community.chat_models import ChatOllama
 
-from services.search5_service import search_service
+from services.search_service import search_service
 from db.postgres import save_company
 from config.config import settings
 
@@ -47,7 +47,7 @@ from config.config import settings
 def _build_llm():
     if settings.Qwen_API_KEY:
         return ChatOpenAI(
-            model=os.getenv("QWEN_MODEL", "qwen-2.5-72b-instruct"),
+            model=os.getenv("QWEN_MODEL", "qwen3.6-plus-preview:free"),
             api_key=settings.Qwen_API_KEY,
             base_url=os.getenv("QWEN_BASE_URL", "https://openrouter.ai/api/v1"),
             temperature=0,
@@ -297,103 +297,7 @@ def _build_fallback_intel(product: str, icp: dict, target_type: str) -> dict:
     }
 
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# PHASE 4: BATCH LLM CLASSIFICATION (target_type-aware)
-# ═══════════════════════════════════════════════════════════════════════════════
 
-_CLASSIFY_SYSTEM = """You classify B2B companies. For each company profile, answer:
-
-1. company_type: one of "software_vendor", "system_integrator", "bank",
-   "enterprise_client", "broker", "telecom", "insurance", "media",
-   "association", "consultancy", "government", "other_non_target"
-2. icp_match_score: 0-10 (how well does this company match the ICP below?)
-3. clean_name: the correct brand name
-4. one_liner: what they sell/do in one sentence
-
-SCORING RULES based on target_type:
-
-{scoring_rules}
-
-ICP context:
-{icp_context}
-
-Be RUTHLESS. If unsure, score 0.
-
-OUTPUT: JSON array ONLY. No explanation.
-[{{"idx": 0, "company_type": "", "icp_match_score": 0, "clean_name": "", "one_liner": ""}}]
-"""
-
-_SCORING_VENDOR = """target_type = "vendor" → We want SOFTWARE/PLATFORM companies.
-- software_vendor: score 5-10 based on ICP match
-- system_integrator: score 3-6 (potential partner)
-- bank, broker, telecom, insurance, enterprise_client: score 0 (NOT targets)
-- media, association, government: score 0"""
-
-_SCORING_ENDCLIENT = """target_type = "end_client" → We want ENTERPRISES that need our services.
-- bank, broker, telecom, insurance: score 5-10 if they match ICP industries/countries
-- enterprise_client: score 5-10 based on ICP match
-- software_vendor: score 2-4 (potential partner, not primary target)
-- consultancy, system_integrator: score 0-2 (competitors, not customers)
-- media, association, government: score 0"""
-
-_SCORING_MIXED = """target_type = "mixed" → We want BOTH software vendors AND enterprise clients.
-- software_vendor: score 5-10 based on ICP match
-- bank, broker, telecom, insurance, enterprise_client: score 5-10 based on ICP match
-- system_integrator: score 3-6
-- media, association, government: score 0"""
-
-
-def _phase4_classify(llm, companies: list[dict], icp: dict,
-                      product: str, target_type: str) -> list[dict]:
-    icp_context = (
-        f"Product: {product}\n"
-        f"Industries: {', '.join(icp.get('industries', []))}\n"
-        f"Keywords: {', '.join(icp.get('keywords', []))}\n"
-        f"Countries: {', '.join(icp.get('countries', []))}"
-    )
-    scoring = {"vendor": _SCORING_VENDOR, "end_client": _SCORING_ENDCLIENT,
-               "mixed": _SCORING_MIXED}.get(target_type, _SCORING_MIXED)
-
-    system = (_CLASSIFY_SYSTEM
-              .replace("{icp_context}", icp_context)
-              .replace("{scoring_rules}", scoring))
-
-    BATCH = 10
-    results = []
-    for i in range(0, len(companies), BATCH):
-        batch = companies[i:i + BATCH]
-        profiles = []
-        for j, c in enumerate(batch):
-            profiles.append(
-                f"[{j}] Name: {c.get('name', '?')} | Domain: {c.get('domain', '?')} | "
-                f"Industry: {c.get('industry', '?')} | HQ: {c.get('headquarters_country', '?')} | "
-                f"Desc: {c.get('description', '')[:200]} | "
-                f"Product KW: {', '.join(c.get('product_keywords', [])[:5])} | "
-                f"Vendor Conf: {c.get('vendor_confidence', 0)} | "
-                f"End-user type: {c.get('end_user_type', 'none')} | "
-                f"H1: {c.get('h1', '')[:100]}"
-            )
-        try:
-            resp = llm.invoke([
-                {"role": "system", "content": system},
-                {"role": "user", "content": "\n\n".join(profiles)},
-            ])
-            text = resp.content.strip()
-            s, e = text.find("["), text.rfind("]")
-            if s != -1 and e != -1:
-                parsed = json.loads(text[s:e + 1])
-                for item in parsed:
-                    idx = item.get("idx", 0)
-                    if 0 <= idx < len(batch):
-                        c = batch[idx]
-                        c["llm_type"] = item.get("company_type", "unknown")
-                        c["llm_score"] = item.get("icp_match_score", 0)
-                        c["llm_name"] = item.get("clean_name", c.get("name", ""))
-                        c["llm_one_liner"] = item.get("one_liner", "")
-        except Exception as e:
-            print(f"  ⚠ Batch classify failed: {e}")
-        results.extend(batch)
-    return results
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -402,41 +306,47 @@ def _phase4_classify(llm, companies: list[dict], icp: dict,
 
 def _pre_filter(candidates: list[dict], target_type: str) -> tuple[list[dict], list[str]]:
     passed, rejected = [], []
+
     for c in candidates:
         name = c.get("name", "?")
         domain = c.get("domain", "?")
         cs = c.get("company_score", 0)
-        vc = c.get("vendor_confidence", 0.3)
-        eut = c.get("end_user_type")
 
-        # Gate 1: ALWAYS — association rejection
+        # ─────────────────────────────
+        # Gate 1: HARD NOISE (safe)
+        # ─────────────────────────────
         if c.get("is_association", False):
             rejected.append(f"  ✗ {name[:35]:<35} {domain:<25} association")
             continue
 
-        # Gate 2: Company score minimum (very low bar — just needs SOME content)
-        if not c.get("is_likely_company", False) and cs < 0.15:
-            rejected.append(f"  ✗ {name[:35]:<35} {domain:<25} score={cs}")
+        # ─────────────────────────────
+        # Gate 2: ZERO SIGNAL (safe)
+        # ─────────────────────────────
+        if not c.get("is_likely_company", False) and cs < 0.1:
+            rejected.append(f"  ✗ {name[:35]:<35} {domain:<25} low_signal={cs}")
             continue
 
-        # Gate 3: VENDOR-ONLY — reject end-user types
-        if target_type == "vendor":
-            if eut in ("bank", "broker", "telecom", "insurance", "money_transfer"):
-                rejected.append(f"  ✗ {name[:35]:<35} {domain:<25} enduser={eut}")
-                continue
-            if vc < 0.3 and cs < 0.35:
-                rejected.append(f"  ✗ {name[:35]:<35} {domain:<25} vc={vc}")
-                continue
+        # ─────────────────────────────
+        # Gate 3: DOMAIN-BASED NOISE (VERY IMPORTANT)
+        # ─────────────────────────────
+        d = (domain or "").lower()
 
-        # Gate 4: END_CLIENT — much more permissive, only reject obvious noise
-        # Banks, telecoms, enterprises are ALLOWED — they're our targets
-        # We only reject things that have zero useful content
-        if target_type == "end_client":
-            if cs < 0.1 and not eut:
-                rejected.append(f"  ✗ {name[:35]:<35} {domain:<25} no_signal")
-                continue
+        if any(x in d for x in [
+            "news", "media", "magazine", "blog",
+            "journal", "press",
+            "event", "summit", "conference",
+            "gov", "gouv",
+            "directory", "annuaire",
+            "clutch", "sortlist", "europages",
+        ]):
+            rejected.append(f"  ✗ {name[:35]:<35} {domain:<25} hard_noise")
+            continue
 
+        # ─────────────────────────────
+        # ✅ EVERYTHING ELSE PASSES
+        # ─────────────────────────────
         passed.append(c)
+
     return passed, rejected
 
 
@@ -474,22 +384,10 @@ def _save(companies: list[dict], campaign_id: str | None) -> int:
         try:
             save_company({
                 "id": str(uuid.uuid4()),
-                "name": c.get("llm_name") or c["name"],
-                "website": c["website"],
-                "domain": c["domain"],
-                "description": c.get("llm_one_liner") or c.get("description", ""),
-                "industry": c.get("industry"),
-                "headquarters_country": c.get("headquarters_country"),
-                "employee_signal": c.get("employee_signal"),
-                "linkedin_url": c.get("linkedin_url"),
-                "icp_score": c.get("llm_score", 0),
-                "company_score": c.get("company_score", 0),
-                "vendor_confidence": c.get("vendor_confidence", 0),
-                "company_type": c.get("llm_type", "unknown"),
+                "name": c.get("name"),
+                "website": c.get("domain"),
+                "country": c.get("headquarters_country"),
                 "status": "collected",
-                "score": 0,
-                "segment": "COLD",
-                "campaign_id": campaign_id,
                 "created_at": datetime.now(),
                 "updated_at": datetime.now(),
             })
@@ -497,6 +395,31 @@ def _save(companies: list[dict], campaign_id: str | None) -> int:
         except Exception as e:
             print(f"  ⚠ Save failed: {c.get('name')} — {e}")
     return saved
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# SAVE TO JSON
+# ═══════════════════════════════════════════════════════════════════════════════
+
+def _save_to_json(companies: list[dict], filename: str = "collected_companies.json") -> int:
+    """Save collected companies to JSON file for next agent"""
+    try:
+        data = []
+        for c in companies:
+            data.append({
+                "name": c.get("name"),
+                "website": c.get("domain"),
+              
+            })
+        
+        with open(filename, "w", encoding="utf-8") as f:
+            json.dump(data, f, indent=2, ensure_ascii=False)
+        
+        print(f"   ✅ Saved {len(data)} companies to {filename}")
+        return len(data)
+    except Exception as e:
+        print(f"   ⚠ JSON save failed: {e}")
+        return 0
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -640,45 +563,34 @@ class CollectorAgent:
             print("   ⚠ No candidates passed!")
             return []
 
-        # ═══ PHASE 4: Batch LLM classification ═══
-        print(f"\n🤖 Phase 4: Classifying {len(passed)} companies ({(len(passed)+9)//10} batches, mode={target_type})...")
-        classified = _phase4_classify(self.llm, passed, icp, product, target_type)
-
-        # Post-LLM filter
-        final_pass = []
-        for c in classified:
-            score = c.get("llm_score", 0)
-            lt = c.get("llm_type", "unknown")
-            # Always reject
-            if lt in ("media", "association", "government", "other_non_target"): continue
-            if score < 3: continue
-            if c.get("llm_name"): c["name"] = c["llm_name"]
-            final_pass.append(c)
-
-        print(f"   ✅ {len(final_pass)} qualified  |  ⬇ {len(classified) - len(final_pass)} dropped")
-
         # ═══ PHASE 5: Dedup + save ═══
-        final = _dedupe(final_pass)
+        final = _dedupe(passed)
         final.sort(key=lambda x: (x.get("llm_score", 0), x.get("company_score", 0)), reverse=True)
 
-        if final and save:
-            print(f"\n💾 Saving {len(final)}...")
-            s = _save(final, campaign_id)
-            print(f"   {s}/{len(final)} saved")
+        if final:
+            # Save to database
+            if save:
+                print(f"\n💾 Saving to database ({len(final)} companies)...")
+                s = _save(final, campaign_id)
+                print(f"   {s}/{len(final)} saved")
+            
+            # Save to JSON for next agent
+            print(f"\n📄 Exporting to JSON...")
+            _save_to_json(final, "collected_companies.json")
 
         # Report
         print(f"\n{'='*75}")
-        print(f"  ✅ {len(final)} leads (target: {target_type})")
+        print(f"  ✅ {len(final)} leads collected (target: {target_type})")
         print(f"{'='*75}\n")
         if final:
             print(f"{'─'*95}")
-            print(f"  {'#':<3} {'Name':<28} {'Domain':<24} {'LLM':>3} {'CS':>4} {'VC':>4}  {'Type':<18} Industry")
+            print(f"  {'#':<3} {'Name':<28} {'Domain':<24} {'CS':>4} {'VC':>4} {'Country':<15} {'Industry':<18}")
             print(f"{'─'*95}")
             for i, c in enumerate(final, 1):
                 print(f"  {i:<3} {_norm(c['name'])[:27]:<28} {c['domain'][:23]:<24} "
-                      f"{c.get('llm_score',0):>3} {c.get('company_score',0):>4.1f} "
+                      f"{c.get('company_score',0):>4.1f} "
                       f"{c.get('vendor_confidence',0):>4.1f}  "
-                      f"{c.get('llm_type','?')[:17]:<18} {(c.get('industry') or '—')[:18]}")
+                      f"{(c.get('headquarters_country') or '—')[:14]:<15} {(c.get('industry') or '—')[:18]}")
             print(f"{'─'*95}\n")
 
         return final
@@ -697,17 +609,7 @@ if __name__ == "__main__":
         icp={"industries": ["Core Banking Software Vendors", "Digital Banking Platform Providers"],
              "countries": ["France", "Tunisia"], "company_sizes": ["50-500"],
              "keywords": ["core banking platform", "digital banking solution"]},
-        save=False,
+        save=True,
     )
 
-    # TEST 2: End-client targeting (cloud consulting for enterprises)
-    print("\n" + "▓"*75)
-    print("  TEST 2: END_CLIENT targeting")
-    print("▓"*75)
-    collector_agent.run(
-        product="Cloud migration and DevOps consulting: we help enterprises modernize their infrastructure to cloud-native architectures.",
-        icp={"industries": ["Retail Banking", "Insurance", "E-commerce", "Telecom"],
-             "countries": ["France", "Belgium"], "company_sizes": ["500-5000", "5000+"],
-             "keywords": ["cloud migration", "DevOps transformation", "infrastructure modernization"]},
-        save=False,
-    )
+  

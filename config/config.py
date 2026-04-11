@@ -19,6 +19,12 @@ class Settings(BaseSettings):
     CHROMA_DB_PATH: str
     APP_ENV: str
     BASE_URL: str
+    
+    # Agent 3: Contact Enrichment APIs
+    APOLLO_API_KEY: str = ""  # Optional: Apollo contact search
+    APIFY_API_TOKEN: str = ""  # Optional: Apify for LinkedIn scraping
+    SCRAPINGBEE_API_KEY: str = ""  # Optional: ScrapingBee for web scraping
+    SCRAPEDO_API_TOKEN: str = ""  # Optional: Scrape.do for proxy-based scraping
 
     class Config:
         env_file = ".env"

@@ -1,0 +1,631 @@
+{
+  "timestamp": "20260402_173250",
+  "total_companies": 15,
+  "successfully_scraped": 15,
+  "failed": 0,
+  "scraping_results": [
+    {
+      "domain": "sbs-software.com",
+      "name": "SBS | Software for banks & lenders",
+      "name_confidence": 0.95,
+      "website": "https://sbs-software.com",
+      "country": null,
+      "fetch_status": "ok",
+      "fetch_method": "httpx",
+      "data_quality": "medium",
+      "meta_description": "Powerful banking software and financing software to streamline operations, ensure compliance, and drive digital transformation.",
+      "h1": "We build software for leading financial institutions",
+      "has_demo": true,
+      "has_pricing": true,
+      "has_product": true,
+      "has_partner": true,
+      "has_careers": false,
+      "has_login": false,
+      "client_names": [],
+      "testimonial_count": 5,
+      "case_study_count": 0,
+      "tech_partners": [
+        "Kong",
+        "Make"
+      ],
+      "certifications": [],
+      "partner_types": [],
+      "employee_signal": "more than 50",
+      "founded_year": 1968,
+      "office_locations": [
+        "Singapore",
+        "Hong Kong",
+        "Tunis",
+        "Luxembourg"
+      ],
+      "leadership_titles": [
+        "partner",
+        "CEO"
+      ],
+      "linkedin_url": "https://www.linkedin.com/company/s-b-s",
+      "social_links": {
+        "linkedin": "https://www.linkedin.com/company/s-b-s"
+      },
+      "languages": [
+        "en-US",
+        "fr"
+      ],
+      "profile_text": "VALUE PROP: We build software for leading financial institutions | Powerful banking software and financing software to streamline operations, ensure compliance, and drive digital transformation.\nTECH PARTNERS: Kong, Make\nEMPLOYEES: more than 50\nFOUNDED: 1968\nOFFICES: Singapore, Hong Kong, Tunis, Luxembourg\nCERTIFICATIONS: \nABOUT: Skip to main content We build and run software platforms for financial institutions. Coding Colorful Banking Play Video SBS today A global company with local expertise Top 10 Leading European banks are our clients 1,500+ Financial institutions run our platforms 3,400+ Financial services experts around the world 4M+ Vehicules processed through our platform annually 500M People use our technology on a daily basis 80+ Countries where we are live We help financial institutions navigate challenging a\nPARTNERS PAGE: Skip to main content Partners Building innovation through partnership Partner with SBS to grow your business through trusted technology, strategic collaboration, and global expertise. Our network includes sales partners, consultants, delivery experts, and tech innovators. Gain insights, tools, and s"
+    },
+    {
+      "domain": "skaleet.com",
+      "name": "Skaleet",
+      "name_confidence": 0.95,
+      "website": "https://skaleet.com",
+      "country": null,
+      "fetch_status": "ok",
+      "fetch_method": "httpx",
+      "data_quality": "medium",
+      "meta_description": "Skaleet SaaS Core Banking Platform a été conçu dans une logique d'évolution perpétuelle pour répondre aux besoins de n'importe quelle Institution Financière. Cloud-based, modulaire et 100% API, nous gérons votre technologie pour vous permettre de vous concentrer sur l'essentiel: vos clients.",
+      "h1": "",
+      "has_demo": true,
+      "has_pricing": false,
+      "has_product": true,
+      "has_partner": true,
+      "has_careers": true,
+      "has_login": false,
+      "client_names": [],
+      "testimonial_count": 0,
+      "case_study_count": 3,
+      "tech_partners": [
+        "Kong"
+      ],
+      "certifications": [
+        "ISO 27001"
+      ],
+      "partner_types": [],
+      "employee_signal": "Plus de 50",
+      "founded_year": null,
+      "office_locations": [],
+      "leadership_titles": [],
+      "linkedin_url": "https://www.linkedin.com/company/skaleet",
+      "social_links": {
+        "linkedin": "https://www.linkedin.com/company/skaleet"
+      },
+      "languages": [
+        "fr",
+        "en"
+      ],
+      "profile_text": "VALUE PROP:  | Skaleet SaaS Core Banking Platform a été conçu dans une logique d'évolution perpétuelle pour répondre aux besoins de n'importe quelle Institution Financière. Cloud-based, modulaire et 100% API, nous g\nTECH PARTNERS: Kong\nEMPLOYEES: Plus de 50\nOFFICES: \nCERTIFICATIONS: ISO 27001\nABOUT: Skaleet Recognized in the 2026 Gartner® Magic Quadrant™for Banking Payment Hub Platforms En savoir plus Nous Contacter À Propos 2015 +30 15 120 4,7 88 Contactez-nous Accueil A Propos\nPARTNERS PAGE: Skaleet Recognized in the 2026 Gartner® Magic Quadrant™for Banking Payment Hub Platforms En savoir plus Nous Contacter Nos Partenaires. Visiter le site web Visiter le site Visiter le site Visiter le site VIsiter le site Visiter le site Visiter le site Visiter le site Visiter le site Visiter le site "
+    },
+    {
+      "domain": "finapps.tn",
+      "name": "Finapps",
+      "name_confidence": 0.6,
+      "website": "https://finapps.tn",
+      "country": null,
+      "fetch_status": "ok",
+      "fetch_method": "tavily_extract",
+      "data_quality": "medium",
+      "meta_description": "",
+      "h1": "",
+      "has_demo": false,
+      "has_pricing": false,
+      "has_product": false,
+      "has_partner": false,
+      "has_careers": false,
+      "has_login": false,
+      "client_names": [],
+      "testimonial_count": 0,
+      "case_study_count": 0,
+      "tech_partners": [],
+      "certifications": [
+        "PCI-DSS"
+      ],
+      "partner_types": [],
+      "employee_signal": "",
+      "founded_year": null,
+      "office_locations": [
+        "Tunis"
+      ],
+      "leadership_titles": [],
+      "linkedin_url": "",
+      "social_links": {},
+      "languages": [],
+      "profile_text": "VALUE PROP:  | \nOFFICES: Tunis\nCERTIFICATIONS: PCI-DSS\nABOUT: [contact@finapps.tn](mailto:contact@finapps.tn) [1063 Cité l'avenir, 2046 - Ain Zaghouane, Tunis](https://www.google.com/maps/place/Cit%C3%A9+l'avenir+-%D8%AD%D9%8A+%D8%A7%D9%84%D9%85%D8%B3%D8%AA%D9%82%D8%A8%D9%84+%D8%B9%D9%8A%D9%86+%D8%B2%D8%BA%D9%88%D8%A7%D9%86%E2%80%AD/@36.8591668,10.2856654,17z/data=!4m6!3m5!1s0x12e2b551592be1dd:0xfb2aa4a24271d668!8m2!3d36.857639!4d10.288056!16s%2Fg%2F11p779mw8g?entry=ttu&g_ep=EgoyMDI1MDYxMS4wIKXMDSoASAFQAw%3D%3D) Mon-Fri: 8:00am - 5:00pm * [Français](https:\nPARTNERS PAGE: ![Digital Payment & Core Banking Integration – Finapps](https://finapps.tn/storage/./finappslogodarkhyellow3190x1090.webp)\n![Digital Payment & Core Banking Integration – Finapps](https://finapps.tn/storage/./finappslogodarkhyellow3190x1090.webp) #### What are you looking for? Explore our services an"
+    },
+    {
+      "domain": "avanade.com",
+      "name": "Avanade",
+      "name_confidence": 0.8,
+      "website": "https://avanade.com",
+      "country": null,
+      "fetch_status": "ok",
+      "fetch_method": "httpx",
+      "data_quality": "medium",
+      "meta_description": "Avanade is the leading provider of cloud and advisory services, AI and sustainable industry solutions across the Microsoft ecosystem.",
+      "h1": "20x Microsoft GSI Partner of the Year",
+      "has_demo": false,
+      "has_pricing": false,
+      "has_product": true,
+      "has_partner": true,
+      "has_careers": true,
+      "has_login": false,
+      "client_names": [],
+      "testimonial_count": 0,
+      "case_study_count": 0,
+      "tech_partners": [],
+      "certifications": [],
+      "partner_types": [],
+      "employee_signal": "",
+      "founded_year": null,
+      "office_locations": [],
+      "leadership_titles": [],
+      "linkedin_url": "",
+      "social_links": {},
+      "languages": [
+        "en"
+      ],
+      "profile_text": "VALUE PROP: 20x Microsoft GSI Partner of the Year | Avanade is the leading provider of cloud and advisory services, AI and sustainable industry solutions across the Microsoft ecosystem.\nOFFICES: \nCERTIFICATIONS: \nABOUT: Contact Us Global - English We do what matters Avanade is the world’s leading expert on Microsoft. We help organizations of all sizes reach their full potential by unlocking the power of Microsoft. ​ Why choose Avanade View our offices\nPARTNERS PAGE: Contact Us Global - English Partnerships are part of our DNA As a successful joint venture between Accenture and Microsoft, we understand how partnerships deliver competitive advantage. Overview Awards Insights Ground-breaking innovation that wins awards View our offices"
+    },
+    {
+      "domain": "avenga.com",
+      "name": "Avenga",
+      "name_confidence": 0.95,
+      "website": "https://avenga.com",
+      "country": null,
+      "fetch_status": "ok",
+      "fetch_method": "httpx",
+      "data_quality": "rich",
+      "meta_description": "Avenga - your information technology partner with more than 20 years of experience in entrepreneurship, leadership, and project delivery.",
+      "h1": "Technologythat matters",
+      "has_demo": false,
+      "has_pricing": false,
+      "has_product": true,
+      "has_partner": true,
+      "has_careers": true,
+      "has_login": false,
+      "client_names": [
+        "Energy and Utilities The"
+      ],
+      "testimonial_count": 0,
+      "case_study_count": 0,
+      "tech_partners": [
+        "Aws",
+        "Cloud Platform",
+        "Salesforce",
+        "Google Cloud",
+        "Gcp",
+        "Digital Platform",
+        "Make",
+        "Software Solution"
+      ],
+      "certifications": [],
+      "partner_types": [
+        "Technology Partner"
+      ],
+      "employee_signal": "",
+      "founded_year": null,
+      "office_locations": [],
+      "leadership_titles": [],
+      "linkedin_url": "https://www.linkedin.com/company/avenga",
+      "social_links": {
+        "linkedin": "https://www.linkedin.com/company/avenga",
+        "twitter": "https://x.com/avenga_global"
+      },
+      "languages": [
+        "en",
+        "ai"
+      ],
+      "profile_text": "VALUE PROP: Technologythat matters | Avenga - your information technology partner with more than 20 years of experience in entrepreneurship, leadership, and project delivery.\nCLIENTS: Energy and Utilities The\nTECH PARTNERS: Aws, Cloud Platform, Salesforce, Google Cloud, Gcp, Digital Platform, Make, Software Solution\nOFFICES: \nCERTIFICATIONS: \nABOUT: Close menu What we do What we do Discover the solutions we engineer for global businesses Contact us Artificial Intelligence Product engineering Data services Intelligent automation Managed services Avenga Experience AdTech and MarTech Industries Industries Explore the sectors we’re reshaping through technology Contact us Automotive Life Sciences Retail and Consumer Banking and Financial Services Manufacturing Telecommunications Energy and Utilities Media and Entertainment Transportation and Log\nPARTNERS PAGE: Close menu What we do What we do Discover the solutions we engineer for global businesses Contact us Artificial Intelligence Product engineering Data services Intelligent automation Managed services Avenga Experience AdTech and MarTech Industries Industries Explore the sectors we’re reshaping throug"
+    },
+    {
+      "domain": "aneo.eu",
+      "name": "Aneo",
+      "name_confidence": 0.8,
+      "website": "https://aneo.eu",
+      "country": null,
+      "fetch_status": "ok",
+      "fetch_method": "httpx",
+      "data_quality": "medium",
+      "meta_description": "Transformez des problèmes complexes en opportunités commerciales avec nos solutions en technologies avancées et transformez votre organisation avec nous.",
+      "h1": "Le conseilautrement",
+      "has_demo": false,
+      "has_pricing": false,
+      "has_product": false,
+      "has_partner": false,
+      "has_careers": false,
+      "has_login": false,
+      "client_names": [
+        "Recherche & Développement La"
+      ],
+      "testimonial_count": 0,
+      "case_study_count": 0,
+      "tech_partners": [
+        "Azure"
+      ],
+      "certifications": [
+        "ce"
+      ],
+      "partner_types": [],
+      "employee_signal": "",
+      "founded_year": null,
+      "office_locations": [],
+      "leadership_titles": [],
+      "linkedin_url": "https://www.linkedin.com/company/aneo",
+      "social_links": {
+        "twitter": "https://twitter.com/ANEOConseil",
+        "linkedin": "https://www.linkedin.com/company/aneo"
+      },
+      "languages": [
+        "fr",
+        "en"
+      ],
+      "profile_text": "VALUE PROP: Le conseilautrement | Transformez des problèmes complexes en opportunités commerciales avec nos solutions en technologies avancées et transformez votre organisation avec nous.\nCLIENTS: Recherche & Développement La\nTECH PARTNERS: Azure\nOFFICES: \nCERTIFICATIONS: ce"
+    },
+    {
+      "domain": "mastercard.com",
+      "name": "Mastercard",
+      "name_confidence": 0.4,
+      "website": "https://mastercard.com",
+      "fetch_status": "ok",
+      "fetch_method": "tavily_extract",
+      "data_quality": "light",
+      "meta_description": "",
+      "h1": "",
+      "has_demo": false,
+      "has_pricing": false,
+      "has_partner": false,
+      "has_careers": false,
+      "has_login": false,
+      "client_names": [],
+      "tech_partners": [],
+      "certifications": [],
+      "employee_signal": "",
+      "founded_year": null,
+      "office_locations": [],
+      "linkedin_url": "",
+      "profile_text": "VALUE PROP:  | \nCLIENTS: \nPARTNERS: \nEMPLOYEES: ",
+      "input_country": ""
+    },
+    {
+      "domain": "shine.com",
+      "name": "Shine",
+      "name_confidence": 0.95,
+      "website": "https://shine.com",
+      "country": null,
+      "fetch_status": "ok",
+      "fetch_method": "httpx",
+      "data_quality": "medium",
+      "meta_description": "Explore 5 Lacs+ latest job vacancies in India across top companies, cities and industries. Find full-time, part-time & work from home jobs for freshers and experienced professionals. Apply free on Shine.",
+      "h1": "",
+      "has_demo": false,
+      "has_pricing": false,
+      "has_product": false,
+      "has_partner": false,
+      "has_careers": false,
+      "has_login": false,
+      "client_names": [],
+      "testimonial_count": 0,
+      "case_study_count": 0,
+      "tech_partners": [],
+      "certifications": [],
+      "partner_types": [],
+      "employee_signal": "",
+      "founded_year": null,
+      "office_locations": [],
+      "leadership_titles": [],
+      "linkedin_url": "",
+      "social_links": {},
+      "languages": [
+        "en"
+      ],
+      "profile_text": "VALUE PROP:  | Explore 5 Lacs+ latest job vacancies in India across top companies, cities and industries. Find full-time, part-time & work from home jobs for freshers and experienced professionals. Apply free on Shi\nOFFICES: \nCERTIFICATIONS: \nPARTNERS PAGE: Download App Download Shine App Get the best experience of Shine at your fingertips. For Employers Employer Login Conduct Hackathons Help 080-10062222 9am - 6pm, Mon to Sat"
+    },
+    {
+      "domain": "payplug.com",
+      "name": "Payplug",
+      "name_confidence": 0.95,
+      "website": "https://payplug.com",
+      "country": null,
+      "fetch_status": "ok",
+      "fetch_method": "httpx",
+      "data_quality": "rich",
+      "meta_description": "Payplug is the French payment solution that accelerates the growth of merchants and e-merchants in France and across Europe.",
+      "h1": "Exceptional payment performance",
+      "has_demo": false,
+      "has_pricing": true,
+      "has_product": true,
+      "has_partner": true,
+      "has_careers": true,
+      "has_login": true,
+      "client_names": [
+        "Specsavers and Withings"
+      ],
+      "testimonial_count": 4,
+      "case_study_count": 0,
+      "tech_partners": [
+        "Software Solution"
+      ],
+      "certifications": [],
+      "partner_types": [],
+      "employee_signal": "",
+      "founded_year": null,
+      "office_locations": [],
+      "leadership_titles": [
+        "partner"
+      ],
+      "linkedin_url": "https://www.linkedin.com/company/payplug",
+      "social_links": {
+        "linkedin": "https://www.linkedin.com/company/payplug",
+        "twitter": "https://twitter.com/payplug"
+      },
+      "languages": [
+        "en-GB",
+        "fr",
+        "hc",
+        "it"
+      ],
+      "profile_text": "VALUE PROP: Exceptional payment performance | Payplug is the French payment solution that accelerates the growth of merchants and e-merchants in France and across Europe.\nCLIENTS: Specsavers and Withings\nTECH PARTNERS: Software Solution\nOFFICES: \nCERTIFICATIONS: \nABOUT: Retour Exceptional payment performance Over 18,000 merchants trust Payplug to empower their online and in-store payments, optimise conversions, and streamline business management. Start now Contact us Votre navigateur ne supporte pas la lecture de vidéos. Seamless integration for tailored payment experiences Risk management, conversion acceleration Unified financial flows Tailor your payments with a local approach Accept Build a payment experience that reflects your brand, across all your sales \nPARTNERS PAGE: Retour Our partners We bring together an ecosystem of over 800 partners\n(agencies, solutions, clubs and associations) to ensure\nour merchants can achieve their greatest ambitions. All categories Agencies Solutions Orchestrators Institutions, Clubs & Associations Gold Gold Gold Gold Gold Learn more G"
+    },
+    {
+      "domain": "appvizer.fr",
+      "name": "Appvizer",
+      "name_confidence": 0.95,
+      "website": "https://appvizer.fr",
+      "country": null,
+      "fetch_status": "ok",
+      "fetch_method": "httpx",
+      "data_quality": "medium",
+      "meta_description": "Reinventez votre entreprise : Realisez votre veille métier et trouvez le bon logiciel adapté à vos besoins avec Appvizer.",
+      "h1": "Appvizer, l'Expert quitrouvevotre logiciel professionnel",
+      "has_demo": false,
+      "has_pricing": true,
+      "has_product": false,
+      "has_partner": false,
+      "has_careers": true,
+      "has_login": true,
+      "client_names": [],
+      "testimonial_count": 0,
+      "case_study_count": 0,
+      "tech_partners": [
+        "Tableau",
+        "Odoo"
+      ],
+      "certifications": [
+        "ce"
+      ],
+      "partner_types": [],
+      "employee_signal": "plus de 500",
+      "founded_year": null,
+      "office_locations": [],
+      "leadership_titles": [],
+      "linkedin_url": "https://www.linkedin.com/company/appvizer",
+      "social_links": {
+        "linkedin": "https://www.linkedin.com/company/appvizer"
+      },
+      "languages": [
+        "fr"
+      ],
+      "profile_text": "VALUE PROP: Appvizer, l'Expert quitrouvevotre logiciel professionnel | Reinventez votre entreprise : Realisez votre veille métier et trouvez le bon logiciel adapté à vos besoins avec Appvizer.\nTECH PARTNERS: Tableau, Odoo\nEMPLOYEES: plus de 500\nOFFICES: \nCERTIFICATIONS: ce\nABOUT: Le média qui digitalise l'entreprise La mission d’Appvizer est de permettre aux professionnels de trouver facilement les bons logiciels pour être plus compétitifs et travailler plus agréablement au quotidien Pourquoi Appvizer ? L’utilisation de logiciels est devenue une ressource immatérielle cruciale de la compétitivité des entreprises . L’offre logicielle est très vaste et seules les grandes entreprises peuvent se permettre d'être accompagnées de cabinet de conseils pour trouver le logiciel qu\nPARTNERS PAGE: Actualités 30/6/2021 Appvizer s'offre une refonte complète de sa plateforme et une nouvelle identité visuelle Depuis plusieurs années, Appvizer a dépassé le stade du simple comparateur de logiciels, pour atteindre celui de média à part entière. Lire la suite Confidentialité Transparence CGU À Propos"
+    },
+    {
+      "domain": "ecofinagency.com",
+      "name": "Ecofin Agency",
+      "name_confidence": 0.95,
+      "website": "https://ecofinagency.com",
+      "country": null,
+      "fetch_status": "ok",
+      "fetch_method": "httpx",
+      "data_quality": "medium",
+      "meta_description": "L’agence Ecofin est une agence d’information économique africaine, créée en décembre 2010, basée à Yaoundé et à Genève. Elle rassemble une équipe de journalistes et d’experts, spécialisés dans les principaux secteurs africains de l’économie.",
+      "h1": "",
+      "has_demo": false,
+      "has_pricing": true,
+      "has_product": true,
+      "has_partner": true,
+      "has_careers": false,
+      "has_login": false,
+      "client_names": [],
+      "testimonial_count": 0,
+      "case_study_count": 0,
+      "tech_partners": [
+        "Kong",
+        "Sap",
+        "Make",
+        "Aws"
+      ],
+      "certifications": [],
+      "partner_types": [],
+      "employee_signal": "43 countries",
+      "founded_year": 2023,
+      "office_locations": [
+        "London",
+        "Paris",
+        "Casablanca",
+        "Tunis"
+      ],
+      "leadership_titles": [],
+      "linkedin_url": "https://www.linkedin.com/company/ecofin-agency",
+      "social_links": {
+        "twitter": "https://x.com/ecofinagency",
+        "linkedin": "https://www.linkedin.com/company/ecofin-agency"
+      },
+      "languages": [
+        "en-gb",
+        "en"
+      ],
+      "profile_text": "VALUE PROP:  | L’agence Ecofin est une agence d’information économique africaine, créée en décembre 2010, basée à Yaoundé et à Genève. Elle rassemble une équipe de journalistes et d’experts, spécialisés dans les pri\nTECH PARTNERS: Kong, Sap, Make, Aws\nEMPLOYEES: 43 countries\nFOUNDED: 2023\nOFFICES: London, Paris, Casablanca, Tunis\nCERTIFICATIONS: \nPARTNERS PAGE: businessincameroon.com stopblablacam.com togofirst.com bankable.africa wearetech.africa Team News-Letters Publisher French Portuguese Home Public Policy Finance Agro Energy Mining Transport Tech Training Search_Loupe Home Public Policy Finance Agro Energy Mining Transport Tech Training Search_Loupe "
+    },
+    {
+      "domain": "idtechwire.com",
+      "name": "E-Houwiya",
+      "name_confidence": 0.6,
+      "website": "https://idtechwire.com",
+      "country": null,
+      "fetch_status": "ok",
+      "fetch_method": "tavily_extract",
+      "data_quality": "medium",
+      "meta_description": "",
+      "h1": "",
+      "has_demo": false,
+      "has_pricing": false,
+      "has_product": false,
+      "has_partner": false,
+      "has_careers": false,
+      "has_login": false,
+      "client_names": [],
+      "testimonial_count": 0,
+      "case_study_count": 0,
+      "tech_partners": [
+        "Salesforce",
+        "Make"
+      ],
+      "certifications": [],
+      "partner_types": [
+        "Channel Partner"
+      ],
+      "employee_signal": "more than 80",
+      "founded_year": 2004,
+      "office_locations": [
+        "Dubai"
+      ],
+      "leadership_titles": [],
+      "linkedin_url": "",
+      "social_links": {},
+      "languages": [],
+      "profile_text": "VALUE PROP:  | \nTECH PARTNERS: Salesforce, Make\nEMPLOYEES: more than 80\nFOUNDED: 2004\nOFFICES: Dubai\nCERTIFICATIONS: \nABOUT: ![ID Tech Wire small glowing logo](https://idtechwire.com/wp-content/uploads/GlowingLogoSmall.png) ID Tech (formerly FindBiometrics) ![Facetec](https://idtechwire.com/wp-content/uploads/FaceTec-728x90-1.gif) ## About Us For over two decades, FindBiometrics has covered revolutionary advances in biometric tech. But today, identity technology is about much more than biometrics, encompassing everything from digital credentials to decentralized server architecture to AI-powered computer vision. **It’\nPARTNERS PAGE: ![ID Tech Wire small glowing logo](https://idtechwire.com/wp-content/uploads/GlowingLogoSmall.png) ID Tech (formerly FindBiometrics) ![Facetec](https://idtechwire.com/wp-content/uploads/FaceTec-728x90-1.gif) # Partners in Health Adopts PortalGuard to Simplify Password Reset Process September 14, 202"
+    },
+    {
+      "domain": "opentext.com",
+      "name": "OpenText",
+      "name_confidence": 0.6,
+      "website": "https://opentext.com",
+      "country": null,
+      "fetch_status": "ok",
+      "fetch_method": "tavily_extract",
+      "data_quality": "rich",
+      "meta_description": "",
+      "h1": "",
+      "has_demo": false,
+      "has_pricing": false,
+      "has_product": false,
+      "has_partner": false,
+      "has_careers": false,
+      "has_login": false,
+      "client_names": [
+        "OpenText"
+      ],
+      "testimonial_count": 0,
+      "case_study_count": 0,
+      "tech_partners": [
+        "Gitlab",
+        "Aws",
+        "Azure",
+        "Salesforce",
+        "Google Cloud",
+        "Sap",
+        "Make",
+        "Amazon Web Services",
+        "Microsoft Azure"
+      ],
+      "certifications": [],
+      "partner_types": [],
+      "employee_signal": "180 countries",
+      "founded_year": null,
+      "office_locations": [
+        "Paris"
+      ],
+      "leadership_titles": [
+        "partner"
+      ],
+      "linkedin_url": "",
+      "social_links": {},
+      "languages": [],
+      "profile_text": "VALUE PROP:  | \nCLIENTS: OpenText\nTECH PARTNERS: Gitlab, Aws, Azure, Salesforce, Google Cloud, Sap, Make, Amazon Web Services\nEMPLOYEES: 180 countries\nOFFICES: Paris\nCERTIFICATIONS: \nABOUT: [OpenText home page.](#) [⟵ Back to primary navigation](#back) ## Why OpenText * [Why OpenText](#why-opentext-driving-innovation)\n* [Empowering people](#why-opentext-empowering-people)\n* [How we compare](#why-opentext-how-we-compare)\n* [Deploy anywhere](#why-opentext-deploy-anywhere)\n* [AI leadership](#why-opentext-ai-leadership) [⟵Back to Why OpenText menu](#back) ### Why OpenText #### [Overview Why OpenText](/why-opentext) OpenText brings decades of expertise to help you unlock data, connect p"
+    },
+    {
+      "domain": "cloudlist.fr",
+      "name": "Cloudlist",
+      "name_confidence": 0.95,
+      "website": "https://cloudlist.fr",
+      "country": null,
+      "fetch_status": "ok",
+      "fetch_method": "httpx",
+      "data_quality": "medium",
+      "meta_description": "Nous décryptons pour vous l’univers IT aussi bien en termes d'acronymes logiciels que des enjeux de la digitalisation par secteur d'activité",
+      "h1": "Le carrefour de l’information sur le secteur IT,par des professionnels.",
+      "has_demo": false,
+      "has_pricing": false,
+      "has_product": true,
+      "has_partner": false,
+      "has_careers": false,
+      "has_login": false,
+      "client_names": [],
+      "testimonial_count": 0,
+      "case_study_count": 0,
+      "tech_partners": [],
+      "certifications": [
+        "ce"
+      ],
+      "partner_types": [],
+      "employee_signal": "",
+      "founded_year": null,
+      "office_locations": [
+        "Bordeaux",
+        "Paris",
+        "Nantes"
+      ],
+      "leadership_titles": [],
+      "linkedin_url": "https://www.linkedin.com/company/cloudlist",
+      "social_links": {
+        "linkedin": "https://www.linkedin.com/company/cloudlist"
+      },
+      "languages": [
+        "fr-FR",
+        "ia",
+        "bi"
+      ],
+      "profile_text": "VALUE PROP: Le carrefour de l’information sur le secteur IT,par des professionnels. | Nous décryptons pour vous l’univers IT aussi bien en termes d'acronymes logiciels que des enjeux de la digitalisation par secteur d'activité\nOFFICES: Bordeaux, Paris, Nantes\nCERTIFICATIONS: ce"
+    },
+    {
+      "domain": "numeum.fr",
+      "name": "Numeum",
+      "name_confidence": 0.95,
+      "website": "https://numeum.fr",
+      "country": null,
+      "fetch_status": "ok",
+      "fetch_method": "httpx",
+      "data_quality": "medium",
+      "meta_description": "Numeum, la plus grande communauté du numérique et défendre les intérêts de la filière en France et en Europe.",
+      "h1": "Fédérer et faire rayonner les acteurs dunumérique",
+      "has_demo": false,
+      "has_pricing": false,
+      "has_product": false,
+      "has_partner": true,
+      "has_careers": false,
+      "has_login": true,
+      "client_names": [],
+      "testimonial_count": 0,
+      "case_study_count": 0,
+      "tech_partners": [],
+      "certifications": [],
+      "partner_types": [],
+      "employee_signal": "000 Salariés",
+      "founded_year": null,
+      "office_locations": [
+        "Lyon",
+        "Strasbourg"
+      ],
+      "leadership_titles": [],
+      "linkedin_url": "https://www.linkedin.com/company/numeum",
+      "social_links": {
+        "linkedin": "https://www.linkedin.com/company/numeum",
+        "twitter": "https://x.com/i/flow/login?redirect_after_login=%2Fnumeum_"
+      },
+      "languages": [
+        "fr-FR",
+        "en",
+        "fr",
+        "ng"
+      ],
+      "profile_text": "VALUE PROP: Fédérer et faire rayonner les acteurs dunumérique | Numeum, la plus grande communauté du numérique et défendre les intérêts de la filière en France et en Europe.\nEMPLOYEES: 000 Salariés\nOFFICES: Lyon, Strasbourg\nCERTIFICATIONS: \nPARTNERS PAGE: Skip to content Rechercher Devenir adhérent FR EN Devenir adhérent ← Rechercher Emploi-Formation Signature d’une convention de partenariat avec la Fondation Agissons pour l’Emploi 8 Fév 2017 0 minutes de lecture Syntec Numérique favorisera l’identification des besoins en compétences des entreprises "
+    }
+  ],
+  "failed_companies": []
+}
