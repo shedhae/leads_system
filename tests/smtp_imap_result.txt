@@ -1,0 +1,146 @@
+==============================================================
+  SMTP Sequence Sender — Integration Test (Scenario 1)
+==============================================================
+
+══════════════════════════════════════════════════════════════
+  Scenario 1 — Full sequence send  (sequence_id=6)
+══════════════════════════════════════════════════════════════
+  [00:27:28 UTC]  --  Sender (SENDER_EMAIL): chedhapfe@gmail.com
+  [00:27:28 UTC]  --  SMTP host            : smtp.gmail.com:587
+  [00:27:28 UTC]  --  Delay between emails : 5 min
+
+══════════════════════════════════════════════════════════════
+  Loading sequence from DB
+══════════════════════════════════════════════════════════════
+  [00:27:28 UTC]  OK  Sequence     : id=6  status=active
+  [00:27:28 UTC]  OK  Campaign     : camp_d819e3f5cf0c
+  [00:27:28 UTC]  OK  Contact id   : 64
+  [00:27:28 UTC]  OK  Contact      : Reshmanth Jonnalagadda (Founder)
+  [00:27:28 UTC]  OK  Sending to   : chadha.sakka@enicar.ucar.tn
+  [00:27:28 UTC]  OK  Emails found : 3
+  [00:27:28 UTC]  --    [1] id=13  status=EmailStatus.FAILED  subject=Streamlining Your STEP RFP Process
+  [00:27:28 UTC]  --    [2] id=14  status=EmailStatus.PENDING  subject=Navigating Complex RFP Challenges
+  [00:27:28 UTC]  --    [3] id=15  status=EmailStatus.PENDING  subject=Expanding International Trade Opportunities
+  [00:27:28 UTC]  --  Emails to send this run: 2
+  [00:27:28 UTC]  --  Sequence already active — resuming send loop.
+
+══════════════════════════════════════════════════════════════
+  Email 1 / 2  (email_id=14)
+══════════════════════════════════════════════════════════════
+  [00:27:28 UTC]  --  Subject : Navigating Complex RFP Challenges
+  [00:27:28 UTC]  --  To      : chadha.sakka@enicar.ucar.tn
+  [00:27:30 UTC]  OK  Sent!  Message-ID: <b0f6d5ef1f004c52bd718c05fded7b1c@gmail.com>
+  [00:27:30 UTC]  OK  DB status   : EmailStatus.SENT  sent_at=2026-05-05 00:27:30.028151
+  [00:27:30 UTC]  --  Waiting 5 minute(s) before sending next email …
+
+  [00:32:00 UTC]  ⏳  Next email in 00:30 ...
+
+══════════════════════════════════════════════════════════════
+  Email 2 / 2  (email_id=15)
+══════════════════════════════════════════════════════════════
+  [00:32:30 UTC]  --  Subject : Expanding International Trade Opportunities
+  [00:32:30 UTC]  --  To      : chadha.sakka@enicar.ucar.tn
+  [00:32:31 UTC]  OK  Sent!  Message-ID: <2dcae617c63a463eb97b1268d0436e2d@gmail.com>
+  [00:32:31 UTC]  OK  DB status   : EmailStatus.SENT  sent_at=2026-05-05 00:32:31.216343
+
+══════════════════════════════════════════════════════════════
+  Final DB state
+══════════════════════════════════════════════════════════════
+  [00:32:31 UTC]  OK  Sequence status  : active
+  [00:32:31 UTC]  OK  Started at       : 2026-05-05 00:10:20.329124
+  [00:32:31 UTC]  OK  Completed at     : None
+  [00:32:31 UTC]  OK    email_id=13  status=EmailStatus.FAILED  message_id=None
+  [00:32:31 UTC]  OK    email_id=14  status=EmailStatus.SENT  message_id=<b0f6d5ef1f004c52bd718c05fded7b1c@gmail.com>
+  [00:32:31 UTC]  OK    email_id=15  status=EmailStatus.SENT  message_id=<2dcae617c63a463eb97b1268d0436e2d@gmail.com>
+
+  [00:32:31 UTC]  OK  Done. Check the inbox of the contacpython -m tests.test_smtp_imap_sequence --sequence-id 6 --delay 5
+>> nv) PS C:\Users\chahi\Desktop\lead_engagement_system> 
+usage: test_smtp_imap_sequence.py [-h] --scenario {1,2} [--sequence-id ID] [--delay MINUTES] [--timeout MINUTES]
+                                  [--poll SECONDS]       python -m tests.test_smtp_imap_sequence --scenario 2 --sequence-id 7 --timeout 30 --poll 30uence.py: error: the following arguments are required: --scenario
+>> nv) PS C:\Users\chahi\Desktop\lead_engagement_system> 
+
+==============================================================
+  SMTP Sequence Sender — Integration Test
+==============================================================
+  [01:10:22 UTC]  --  Scenario    : 2
+  [01:10:22 UTC]  --  Sequence ID : 7
+  [01:10:22 UTC]  --  Timeout     : 30 min  (poll every 30s)
+
+══════════════════════════════════════════════════════════════
+  Scenario 2 — Real IMAP reply detection  (sequence_id=7)
+══════════════════════════════════════════════════════════════
+  [01:10:22 UTC]  --  SMTP : chedhapfe@gmail.com → smtp.gmail.com:587
+  [01:10:22 UTC]  --  IMAP : chedhapfe@gmail.com @ imap.gmail.com:993
+  [01:10:22 UTC]  --  Waiting up to 30 min for your reply (polling every 30s)
+
+══════════════════════════════════════════════════════════════
+  Sequence overview
+══════════════════════════════════════════════════════════════
+  [01:10:22 UTC]  OK  Sequence : id=7  status=draft
+  [01:10:22 UTC]  OK  Contact  : Sedat Yusuf Ergüneş (CTO)  status=ContactStatus.PENDING
+  [01:10:22 UTC]  OK  Send to  : chadha.sakka@enicar.ucar.tn
+  [01:10:22 UTC]  OK  Sequence activated (draft → active).
+
+══════════════════════════════════════════════════════════════
+  Sending email 1 via SMTP
+══════════════════════════════════════════════════════════════
+  [01:10:22 UTC]  --  Subject : Congrats on the Pre-Seed and TNW Partnership!
+  [01:10:22 UTC]  --  To      : chadha.sakka@enicar.ucar.tn
+  [01:10:23 UTC]  OK  Contact status → contacted
+  [01:10:23 UTC]  OK  Email 1 sent!
+  [01:10:23 UTC]  OK  Message-ID : <c44e47afeb1b4c8e861bc9f686605254@gmail.com>
+
+══════════════════════════════════════════════════════════════
+  Waiting for your reply …
+══════════════════════════════════════════════════════════════
+
+  Please reply to the email you just received.
+  Subject was : Congrats on the Pre-Seed and TNW Partnership!
+  Sent to     : chadha.sakka@enicar.ucar.tn
+  From        : chedhapfe@gmail.com
+
+  The script is polling imap.gmail.com for an incoming reply.
+  Timeout: 30 minutes.
+
+  [01:12:38 UTC]  🔍  Poll #2 — checking IMAP (timeout in 27 min) ...
+
+══════════════════════════════════════════════════════════════
+  Reply detected!
+══════════════════════════════════════════════════════════════
+  [01:14:31 UTC]  OK  From        : SAKKA Chadha <chadha.sakka@enicar.ucar.tn>
+  [01:14:31 UTC]  OK  Subject     : Re: Congrats on the Pre-Seed and TNW Partnership!
+  [01:14:31 UTC]  OK  In-Reply-To : <c44e47afeb1b4c8e861bc9f686605254@gmail.com>
+  [01:14:31 UTC]  OK  Body preview: Appreciate the note and the congratulations!
+
+We are actually in the middle of mapping out our integration strategy fo …
+
+══════════════════════════════════════════════════════════════
+  Running full 7-step reply pipeline via process_reply()
+══════════════════════════════════════════════════════════════
+  [01:14:31 UTC]  --  Agent 4 is generating a personalized response … (LLM call)
+✅ MailService v3 — Tool layer for Agent 4
+   Tools: validate_email_content, create_sequence_object, create_email_objects, assess_email_quality, check_contact_eligible
+✅ EmailGenerationService v3 — Agent 4 (orchestrator)
+   Uses: mail_service tools (validate, create_sequence, create_emails, assess_quality, check_eligible)
+2026-05-05 02:14:39,203 [httpx] HTTP Request: POST https://openrouter.ai/api/v1/chat/completions "HTTP/1.1 200 OK"
+2026-05-05 02:14:49,287 [agents.agent4_copywriter] Reply response generated — intent=interested, subject=Re: Congrats on the Pre-Seed and TNW Partnership!, body_len=208
+2026-05-05 02:14:50,103 [services.sequence_sender2] Response orchestrated — reply_id=1 → response_email_id=31, intent=interested
+  [01:14:50 UTC]  OK  Reply saved            : reply_id=1
+  [01:14:50 UTC]  OK  Response email created : email_id=31
+  [01:14:50 UTC]  OK  Detected intent        : interested
+  [01:14:50 UTC]  OK  Agent 4 response dispatched via SMTP — check the contact's inbox.
+
+══════════════════════════════════════════════════════════════
+  Final DB state
+══════════════════════════════════════════════════════════════
+  [01:14:50 UTC]  OK  Sequence : status=interrupted
+  [01:14:50 UTC]  OK  Contact  : status=ContactStatus.REPLIED
+  [01:14:50 UTC]  OK    email_id=16  status=EmailStatus.REPLIED  message_id=<c44e47afeb1b4c8e861bc9f686605254@gmail.com>
+  [01:14:50 UTC]  OK    email_id=17  status=EmailStatus.FAILED  message_id=None
+  [01:14:50 UTC]  OK    email_id=18  status=EmailStatus.FAILED  message_id=None
+  [01:14:50 UTC]  OK    email_id=31  status=EmailStatus.PENDING  message_id=None
+  [01:14:50 UTC]  OK  Replies in DB : 1
+  [01:14:50 UTC]  OK    reply_id=1  from=SAKKA Chadha <chadha.sakka@enicar.ucar.tn>
+
+  [01:14:50 UTC]  OK  Scenario 2 complete.
+(venv) PS C:\Users\chahi\Desktop\lead_engagement_system> 

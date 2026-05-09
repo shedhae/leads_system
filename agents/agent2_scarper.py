@@ -75,7 +75,7 @@ _CLASSIFY_SYSTEM = """You are a B2B sales intelligence analyst classifying compa
 ═══════════════════════════════════════════════════════
 STEP 0 — UNDERSTAND WHAT WE SELL
 ═══════════════════════════════════════════════════════
-Our product/service: {product}
+Our service: {service}
 
 From this description, derive:
   - WE ARE: {we_are}
@@ -223,33 +223,32 @@ icp_score: only for leads — 1-10 ICP fit. 0 for competitor/partner/noise.
 # DERIVE "WE ARE" FROM PRODUCT DESCRIPTION
 # ═══════════════════════════════════════════════════════════════════════════════
 
-def _derive_we_are(product: str) -> str:
+def _derive_we_are(service: str) -> str:
     """
-    Extract a short "we are X" statement from the product description.
+    Extract a short "we are X" statement from the service description.
     This is passed to the LLM so it understands our identity before classifying.
+    (service = campaigns.service)
     """
-    product_lower = product.lower()
+    s = service.lower()
 
-    # Pattern matching to infer company type from product description
-    if any(k in product_lower for k in ["system integrat", "intégrat", "integration service"]):
+    if any(k in s for k in ["system integrat", "intégrat", "integration service"]):
         return "a system integrator / deployment services company"
-    if any(k in product_lower for k in ["consulting", "conseil", "advisory"]):
+    if any(k in s for k in ["consulting", "conseil", "advisory"]):
         return "an IT consultancy / professional services firm"
-    if any(k in product_lower for k in ["cloud migration", "cloud service", "cloud platform"]):
+    if any(k in s for k in ["cloud migration", "cloud service", "cloud platform"]):
         return "a cloud services and migration company"
-    if any(k in product_lower for k in ["data", "analytics", "ai ", "machine learning"]):
+    if any(k in s for k in ["data", "analytics", "ai ", "machine learning"]):
         return "a data / AI services company"
-    if any(k in product_lower for k in ["software develop", "développement logiciel", "custom dev"]):
+    if any(k in s for k in ["software develop", "développement logiciel", "custom dev"]):
         return "a custom software development company"
-    if any(k in product_lower for k in ["erp", "sap", "odoo", "oracle"]):
+    if any(k in s for k in ["erp", "sap", "odoo", "oracle"]):
         return "an ERP implementation and integration company"
-    if any(k in product_lower for k in ["security", "cybersecurity", "sécurité"]):
+    if any(k in s for k in ["security", "cybersecurity", "sécurité"]):
         return "a cybersecurity services company"
-    if any(k in product_lower for k in ["deploy", "implementation", "go-live", "mise en oeuvre"]):
+    if any(k in s for k in ["deploy", "implementation", "go-live", "mise en oeuvre"]):
         return "a platform deployment and implementation services company"
 
-    # Default: infer from first sentence
-    first_sentence = product.split(".")[0].strip()
+    first_sentence = service.split(".")[0].strip()
     return f"a company that provides: {first_sentence[:120]}"
 
 
@@ -304,17 +303,17 @@ def _build_profile_text(profile: dict) -> str:
 def _classify_batch(
     llm      : object,
     profiles : list[dict],
-    product  : str,
+    service  : str,          # campaigns.service
     icp      : dict,
 ) -> list[dict]:
     """
     Classify in batches of 5.
-    Uses product-driven classification (not industry-driven).
+    Uses service-driven classification (not industry-driven).
     """
-    we_are = _derive_we_are(product)
+    we_are = _derive_we_are(service)
 
     system = _CLASSIFY_SYSTEM.format(
-        product    = product,
+        service    = service,
         we_are     = we_are,
         industries = ", ".join(icp.get("industries", [])),
         countries  = ", ".join(icp.get("countries", [])),
@@ -395,20 +394,20 @@ class ScraperAgent:
     def run(
         self,
         companies : list[dict],
-        product   : str,
+        service   : str,         # campaigns.service — drives classification
         icp       : dict,
     ) -> list[dict]:
         """
         Args:
-            companies: [{"name": str, "website": str, "country": str|None}]
-            product:   what WE sell (drives classification, not just context)
+            companies: list of CompanyState dicts — must contain name, website/domain, country
+            service:   campaigns.service — what WE sell (drives classification, not just context)
             icp:       ideal customer profile (used for lead SCORING, not GATING)
         """
         print(f"\n{'='*75}")
-        print(f"  ScraperAgent v3 — product-driven classification")
+        print(f"  ScraperAgent v3 — service-driven classification")
         print(f"  Companies : {len(companies)}")
-        print(f"  We are    : {_derive_we_are(product)}")
-        print(f"  Product   : {product[:70]}...")
+        print(f"  We are    : {_derive_we_are(service)}")
+        print(f"  Service   : {service[:70]}...")
         print(f"{'='*75}\n")
 
         if not companies:
@@ -483,9 +482,9 @@ class ScraperAgent:
         n_batches = (len(profiles) + 4) // 5
         print(f"\n🤖 Step 2: Classifying {len(profiles)} companies "
               f"({n_batches} batch{'es' if n_batches > 1 else ''} of 5)...")
-        print(f"   We are: {_derive_we_are(product)}")
+        print(f"   We are: {_derive_we_are(service)}")
 
-        classified = _classify_batch(self.llm, profiles, product, icp)
+        classified = _classify_batch(self.llm, profiles, service, icp)
 
         # ═══ STEP 3: Report ════════════════════════════════════════════════
         counts: dict[str, int] = {}
@@ -561,6 +560,120 @@ class ScraperAgent:
 scraper_agent = ScraperAgent()
 
 
+# ═══════════════════════════════════════════════════════════════════════════════
+# LANGGRAPH NODE
+# ═══════════════════════════════════════════════════════════════════════════════
+
+def agent2_node(state: dict) -> dict:
+    """
+    LangGraph-compatible node for Agent 2.
+
+    Reads from state:
+        state["companies"]       list[CompanyState]  — from Agent 1
+                                   required fields per company:
+                                     name, domain, website, campaign_id
+        state["campaigns"][0]    CampaignState
+                                   required fields:
+                                     service  (campaigns.service — who we are)
+                                     icp      (industries, countries, keywords)
+
+    Writes to state (partial update — LangGraph merges):
+        classified_companies     list[CompanyState] with Agent-2 fields added:
+                                   classification, icp_score, confidence,
+                                   company_type, reasoning, suggested_angle,
+                                   target_type
+        next_agent               "agent3"
+    """
+    companies : list[dict] = state.get("companies", [])
+    campaigns : list[dict] = state.get("campaigns", [])
+
+    max_companies = 8
+    if len(companies) > max_companies:
+        print(f"Agent 2: limiting to {max_companies} companies (of {len(companies)} total)")
+        companies = companies[:max_companies]
+
+    if not companies:
+        print("Agent 2: no companies in state — skipping.")
+        return {"classified_companies": [], "next_agent": "agent3"}
+
+    if not campaigns:
+        print("Agent 2: no campaigns in state — cannot classify without service context.")
+        return {
+            "classified_companies": [],
+            "error": "no_campaigns_in_state",
+            "next_agent": "end",
+        }
+
+    # Read context from the campaign (single-campaign model)
+    campaign = campaigns[0]
+    service  = campaign.get("service", "")   # campaigns.service
+    icp      = campaign.get("icp", {})
+
+    if not service:
+        print("Agent 2: campaign has no service field — cannot classify.")
+        return {
+            "classified_companies": [],
+            "error": "missing_service_in_campaign",
+            "next_agent": "end",
+        }
+
+    # ── Run scrape + classify pipeline ────────────────────────────────────────
+    classified_profiles = scraper_agent.run(
+        companies=companies,
+        service=service,
+        icp=icp,
+    )
+
+    # ── Merge classification fields back into CompanyState objects ─────────────
+    # Build a lookup: domain → classified profile (domain is the stable identifier)
+    by_domain: dict[str, dict] = {}
+    for p in classified_profiles:
+        d = (p.get("domain") or "").lower().strip()
+        if d:
+            by_domain[d] = p
+
+    classified_companies: list[dict] = []
+    for company in companies:
+        domain  = (company.get("domain") or "").lower().strip()
+        profile = by_domain.get(domain)
+
+        if profile:
+            # Start with all existing CompanyState fields, then overlay Agent 2 fields
+            merged = {
+                **company,
+                # Agent 2 classification fields (match CompanyState definition)
+                "classification":   profile.get("classification", "unknown"),
+                "icp_score":        profile.get("icp_score", 0),
+                "confidence":       profile.get("confidence", 0),
+                "company_type":     profile.get("company_type", "other"),
+                "reasoning":        profile.get("reasoning", ""),
+                "suggested_angle":  profile.get("suggested_angle", ""),
+                "target_type":      profile.get("target_type", ""),
+            }
+            # Accept name correction if Agent 2 cleaned it
+            if profile.get("name"):
+                merged["name"] = profile["name"]
+        else:
+            # Scrape failed for this company — keep original fields, mark unknown
+            merged = {**company, "classification": "unknown", "icp_score": 0}
+
+        classified_companies.append(merged)
+
+    # Summary
+    counts: dict[str, int] = {}
+    for c in classified_companies:
+        cls = c.get("classification", "unknown")
+        counts[cls] = counts.get(cls, 0) + 1
+    print(f"\nAgent 2 complete: {len(classified_companies)} companies classified")
+    for cls, n in sorted(counts.items()):
+        print(f"  {cls}: {n}")
+
+    return {
+        "classified_companies": classified_companies,
+        "next_agent": "agent3",
+    }
+
+
 if __name__ == "__main__":
     # Same test as the one that produced bad results — should now be correct
     test_companies = [
@@ -581,7 +694,7 @@ if __name__ == "__main__":
         {"name": "Numeum",         "website": "numeum.fr"},
     ]
 
-    test_product = (
+    test_service = (
         "System integration and deployment services: "
         "we help software vendors deploy and integrate "
         "their platforms at enterprise clients."
@@ -613,7 +726,7 @@ if __name__ == "__main__":
 
     #results = scraper_agent.run(
     #    companies = test_companies,
-    #    product   = test_product,
+    #    service   = test_service,
     #    icp       = test_icp,
     #)
 
@@ -642,7 +755,7 @@ if __name__ == "__main__":
     {"name": "FANUC", "website": "fanuc.eu", "country": "Germany"},    # industrial robots manufacturer
     ]
 
-    robotics_product = (
+    robotics_service = (
         "Robotics middleware integration services: we help robotics software "
         "vendors deploy and integrate their platforms with industrial PLCs and cobots."
     )
@@ -695,7 +808,7 @@ if __name__ == "__main__":
 
     results2 = scraper_agent.run(
         companies = robotics_companies,
-        product   = robotics_product,
+        service   = robotics_service,
         icp       = robotics_icp,
     )
 

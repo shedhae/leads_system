@@ -1,27 +1,30 @@
 """
-mail_service.py — Email Sequence Service Layer
+mail_service.py — Email Service Tool Layer (v3 — Corrected Architecture)
 
-Handles:
-  1. build_sequences()       — orchestrate generation across all companies/contacts
-  2. create_sequence_object() — build a sequence tracking record
-  3. create_email_objects()   — build individual email records
-  4. validate_email_content() — content quality gate
+Pure service layer exposing LangChain @tool functions that Agent 4 calls.
+This module does NOT orchestrate anything — it provides tools:
+
+  TOOL 1: validate_email_content    — quality gate for a single email
+  TOOL 2: create_sequence_object    — build a CRM-ready sequence record
+  TOOL 3: create_email_objects      — build CRM-ready email records
+  TOOL 4: assess_email_quality      — score a full 3-email sequence
+  TOOL 5: check_contact_eligible    — verify a contact has a usable email
+
+Agent 4 is the orchestrator. This module is its toolbox.
 """
 
 from __future__ import annotations
 
 import logging
 import uuid
-from typing import Any
 
-from agent4 import generate_email_sequence
+from langchain_core.tools import tool
 
 logger = logging.getLogger(__name__)
-logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(name)s] %(message)s")
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# SPAM / VALIDATION CONSTANTS
+# CONSTANTS
 # ═══════════════════════════════════════════════════════════════════════════════
 
 _SPAM_WORDS: set[str] = {
@@ -31,151 +34,107 @@ _SPAM_WORDS: set[str] = {
     "winner", "urgent", "apply now", "order now",
 }
 
-_MAX_BODY_WORDS = 150
+_GENERIC_OPENERS: set[str] = {
+    "hope you're doing well",
+    "hope this finds you",
+    "hope this email finds you",
+    "i came across your company",
+    "i came across your profile",
+    "i wanted to reach out",
+}
+
+_WEAK_CTAS: set[str] = {
+    "would you be open to a call",
+    "are you open to a call",
+    "can we schedule a call",
+    "let me know if you're interested",
+    "would love to chat",
+    "open to a quick chat",
+}
+
+_MAX_BODY_WORDS = 180  # hard ceiling (150 target + 30 tolerance)
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# 1. BUILD SEQUENCES
+# TOOL 1: validate_email_content
 # ═══════════════════════════════════════════════════════════════════════════════
 
-def build_sequences(
-    companies: list[dict],
-    product_description: str,
-    campaign_id: str | None = None,
-) -> dict:
+@tool
+def validate_email_content(email: dict) -> dict:
     """
-    Loop through all companies and contacts, generate email sequences,
-    and return aggregated results.
+    Validate a single email dict against quality rules.
+
+    Checks:
+      - subject is non-empty
+      - body is non-empty
+      - body word count <= 180 (hard ceiling)
+      - no spam words
+      - no generic openers
+      - no weak CTAs
 
     Args:
-        companies: enriched company list from Agent 3
-        product_description: description of our product/service
-        campaign_id: optional campaign ID (auto-generated if missing)
+        email: {"step": int, "subject": str, "body": str, "delay_days": int}
 
     Returns:
         {
-            "campaign_id": str,
-            "sequences": [...],     # full sequence results from agent4
-            "tracking": [...],      # sequence + email objects for CRM
-            "stats": {
-                "total_companies": int,
-                "total_contacts": int,
-                "contacts_skipped": int,
-                "sequences_generated": int,
-                "quality_good": int,
-                "quality_weak": int,
-            }
+            "valid": bool,
+            "issues": ["list of issues found"],
+            "word_count": int
         }
     """
-    if not campaign_id:
-        campaign_id = f"camp_{uuid.uuid4().hex[:12]}"
+    issues: list[str] = []
 
-    sequences: list[dict] = []
-    tracking: list[dict] = []
-    stats = {
-        "total_companies": len(companies),
-        "total_contacts": 0,
-        "contacts_skipped": 0,
-        "sequences_generated": 0,
-        "quality_good": 0,
-        "quality_weak": 0,
-    }
+    subject = (email.get("subject") or "").strip()
+    body = (email.get("body") or "").strip()
 
-    for entry in companies:
-        company = entry.get("company", {})
-        personalization = entry.get("personalization", {})
-        contacts = entry.get("contacts", [])
-        company_name = company.get("name", "Unknown")
+    if not subject:
+        issues.append("empty_subject")
+    if not body:
+        issues.append("empty_body")
+        return {"valid": False, "issues": issues, "word_count": 0}
 
-        if not contacts:
-            logger.info("No contacts for %s — skipping", company_name)
-            continue
+    word_count = len(body.split())
+    if word_count > _MAX_BODY_WORDS:
+        issues.append(f"body_too_long ({word_count} words, max {_MAX_BODY_WORDS})")
 
-        for contact in contacts:
-            stats["total_contacts"] += 1
-            email = (contact.get("email") or "").strip()
+    body_lower = body.lower()
 
-            # Skip contacts without usable emails
-            if not email or "@" not in email:
-                stats["contacts_skipped"] += 1
-                logger.info(
-                    "Skipped %s @ %s — no valid email",
-                    contact.get("name", "?"), company_name,
-                )
-                continue
+    for spam in _SPAM_WORDS:
+        if spam in body_lower:
+            issues.append(f"spam_word: {spam}")
+            break  # one is enough to flag
 
-            # Generate sequence via Agent 4
-            try:
-                result = generate_email_sequence(
-                    company=company,
-                    contact=contact,
-                    personalization=personalization,
-                    product_description=product_description,
-                )
-            except Exception as e:
-                logger.error(
-                    "Sequence generation failed for %s @ %s: %s",
-                    contact.get("name", "?"), company_name, str(e)[:120],
-                )
-                stats["contacts_skipped"] += 1
-                continue
+    for opener in _GENERIC_OPENERS:
+        if opener in body_lower:
+            issues.append(f"generic_opener: {opener}")
+            break
 
-            # Validate each email in the sequence
-            validated_sequence = []
-            for email_obj in result.get("sequence", []):
-                if validate_email_content(email_obj):
-                    validated_sequence.append(email_obj)
-                else:
-                    logger.warning(
-                        "Email step %d failed validation for %s @ %s",
-                        email_obj.get("step", "?"),
-                        contact.get("name", "?"),
-                        company_name,
-                    )
-                    validated_sequence.append(email_obj)  # keep but flag
-
-            result["sequence"] = validated_sequence
-            sequences.append(result)
-
-            # Build tracking objects
-            seq_obj = create_sequence_object(contact, campaign_id)
-            email_objs = create_email_objects(seq_obj["sequence_id"], validated_sequence)
-            tracking.append({
-                "sequence": seq_obj,
-                "emails": email_objs,
-            })
-
-            # Stats
-            stats["sequences_generated"] += 1
-            if result.get("email_quality") == "good":
-                stats["quality_good"] += 1
-            else:
-                stats["quality_weak"] += 1
-
-    logger.info(
-        "Campaign %s: %d sequences generated, %d skipped, %d good / %d weak",
-        campaign_id,
-        stats["sequences_generated"],
-        stats["contacts_skipped"],
-        stats["quality_good"],
-        stats["quality_weak"],
-    )
+    for cta in _WEAK_CTAS:
+        if cta in body_lower:
+            issues.append(f"weak_cta: {cta}")
+            break
 
     return {
-        "campaign_id": campaign_id,
-        "sequences": sequences,
-        "tracking": tracking,
-        "stats": stats,
+        "valid": len(issues) == 0,
+        "issues": issues,
+        "word_count": word_count,
     }
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# 2. CREATE SEQUENCE OBJECT
+# TOOL 2: create_sequence_object
 # ═══════════════════════════════════════════════════════════════════════════════
 
-def create_sequence_object(contact: dict, campaign_id: str) -> dict:
+@tool
+def create_sequence_object(contact_email: str, contact_name: str,
+                           campaign_id: str) -> dict:
     """
-    Create a sequence tracking record for a contact.
+    Create a CRM-ready sequence tracking record for a contact.
+
+    Args:
+        contact_email: the contact's email address
+        contact_name: the contact's full name
+        campaign_id: the campaign this sequence belongs to
 
     Returns:
         {
@@ -188,35 +147,43 @@ def create_sequence_object(contact: dict, campaign_id: str) -> dict:
     """
     return {
         "sequence_id": f"seq_{uuid.uuid4().hex[:12]}",
-        "contact_email": contact.get("email", ""),
-        "contact_name": contact.get("name", ""),
+        "contact_email": contact_email,
+        "contact_name": contact_name,
         "status": "pending_review",
         "campaign_id": campaign_id,
     }
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# 3. CREATE EMAIL OBJECTS
+# TOOL 3: create_email_objects
 # ═══════════════════════════════════════════════════════════════════════════════
 
+@tool
 def create_email_objects(sequence_id: str, emails: list[dict]) -> list[dict]:
     """
-    Convert raw email dicts into structured email records tied to a sequence.
+    Convert raw LLM-generated email dicts into structured CRM-ready records.
 
-    Returns list of:
-        {
+    Each email is validated inline; the 'valid' field reflects the result.
+
+    Args:
+        sequence_id: the parent sequence ID
+        emails: list of {"step": int, "subject": str, "body": str, "delay_days": int}
+
+    Returns:
+        list of {
             "email_id": str,
             "sequence_id": str,
             "step": int,
             "subject": str,
             "body": str,
             "delay_days": int,
-            "valid": bool
+            "valid": bool,
+            "issues": [str]
         }
     """
     result = []
     for email in emails:
-        is_valid = validate_email_content(email)
+        validation = validate_email_content.invoke({"email": email})
         result.append({
             "email_id": f"eml_{uuid.uuid4().hex[:10]}",
             "sequence_id": sequence_id,
@@ -224,129 +191,121 @@ def create_email_objects(sequence_id: str, emails: list[dict]) -> list[dict]:
             "subject": email.get("subject", ""),
             "body": email.get("body", ""),
             "delay_days": email.get("delay_days", 0),
-            "valid": is_valid,
+            "valid": validation["valid"],
+            "issues": validation.get("issues", []),
         })
     return result
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# 4. VALIDATE EMAIL CONTENT
+# TOOL 4: assess_email_quality
 # ═══════════════════════════════════════════════════════════════════════════════
 
-def validate_email_content(email: dict) -> bool:
+@tool
+def assess_email_quality(sequence: list[dict],
+                         personalization_score: float) -> dict:
     """
-    Validate a single email dict.
+    Score a full 3-email sequence as 'good' or 'weak'.
 
-    Checks:
-      - subject is non-empty
-      - body is non-empty
-      - body word count <= 150 (with tolerance to 180)
-      - no spam words in body
+    Checks per-email issues (spam, length, openers, CTAs) plus
+    cross-email signal diversity (body word overlap).
 
-    Returns True if all checks pass, False otherwise.
-    """
-    subject = (email.get("subject") or "").strip()
-    body = (email.get("body") or "").strip()
+    Args:
+        sequence: list of 3 email dicts from the LLM
+        personalization_score: 0.0-1.0 score from signal availability
 
-    if not subject:
-        logger.debug("Validation fail: empty subject")
-        return False
-
-    if not body:
-        logger.debug("Validation fail: empty body")
-        return False
-
-    word_count = len(body.split())
-    if word_count > 180:  # hard ceiling (150 target + 30 tolerance)
-        logger.debug("Validation fail: body too long (%d words)", word_count)
-        return False
-
-    body_lower = body.lower()
-    for spam in _SPAM_WORDS:
-        if spam in body_lower:
-            logger.debug("Validation fail: spam word '%s'", spam)
-            return False
-
-    return True
-
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# LANGGRAPH-COMPATIBLE NODE (optional integration)
-# ═══════════════════════════════════════════════════════════════════════════════
-
-def agent4_node(state: dict) -> dict:
-    """
-    LangGraph node entry point.
-
-    Expects:
-        state["enriched_companies"] — list from Agent 3
-        state["product_description"] — string describing our product/service
-
-    Writes:
-        state["email_sequences"] — output from build_sequences()
-    """
-    companies = state.get("enriched_companies", [])
-    product = state.get("product_description", "")
-    campaign_id = state.get("campaign_id")
-
-    if not product:
-        logger.warning("No product_description in state — emails will be generic")
-
-    result = build_sequences(companies, product, campaign_id)
-    return {**state, "email_sequences": result}
-
-
-# ═══════════════════════════════════════════════════════════════════════════════
-# CLI / STANDALONE TEST
-# ═══════════════════════════════════════════════════════════════════════════════
-
-if __name__ == "__main__":
-    import json
-
-    test_companies = [
+    Returns:
         {
-            "company": {
-                "name": "Datadog",
-                "domain": "datadoghq.com",
-                "country": "United States",
-                "linkedin_url": "https://www.linkedin.com/company/datadog",
-                "classification": "lead",
-            },
-            "personalization": {
-                "recent_signals": ["Launched new AI observability product line"],
-                "strategic_focus": ["Cloud monitoring", "AI/ML infrastructure"],
-                "use_cases": ["Real-time alerting", "Log management"],
-                "partners_mentioned": ["AWS", "Azure"],
-                "hiring_signals": ["Hiring senior ML engineers"],
-                "pain_points": ["Complex multi-cloud monitoring"],
-                "email_angles": ["AI observability synergy"],
-                "best_hook": "Saw your new AI observability launch — we help teams like yours ship faster.",
-            },
-            "contacts": [
-                {
-                    "name": "John Doe",
-                    "title": "CTO",
-                    "email": "john.doe@datadoghq.com",
-                    "email_status": "generated",
-                    "linkedin_url": "https://www.linkedin.com/in/johndoe",
-                    "source": "tavily_search",
-                },
-                {
-                    "name": "Jane Smith",
-                    "title": "Head of Product",
-                    "email": "",  # will be skipped
-                    "email_status": "none",
-                    "linkedin_url": "",
-                    "source": "tavily_search",
-                },
-            ],
+            "quality": "good" | "weak",
+            "total_issues": int,
+            "per_email": [{"step": int, "valid": bool, "issues": [...]}]
         }
-    ]
+    """
+    total_issues = 0
+    per_email = []
 
-    product = (
-        "We are an AI-powered DevOps platform that automates incident response, "
-        "reduces MTTR by 60%, and integrates natively with existing monitoring stacks."
-    )
+    for email in sequence:
+        validation = validate_email_content.invoke({"email": email})
+        step_issues = len(validation.get("issues", []))
+        total_issues += step_issues
+        per_email.append({
+            "step": email.get("step", 0),
+            "valid": validation["valid"],
+            "issues": validation.get("issues", []),
+        })
 
-    result = build_sequences(test_companies, product)
-    print(json.dumps(result, indent=2, ensure_ascii=False))
+    # Low personalization penalty
+    if personalization_score < 0.2:
+        total_issues += 1
+
+    # Cross-email similarity check
+    if len(sequence) == 3:
+        bodies = [set(e.get("body", "").lower().split()) for e in sequence]
+        if all(bodies):
+            overlap_12 = len(bodies[0] & bodies[1]) / max(len(bodies[0] | bodies[1]), 1)
+            overlap_23 = len(bodies[1] & bodies[2]) / max(len(bodies[1] | bodies[2]), 1)
+            if overlap_12 > 0.6 and overlap_23 > 0.6:
+                total_issues += 2  # emails too similar
+
+    return {
+        "quality": "good" if total_issues <= 1 else "weak",
+        "total_issues": total_issues,
+        "per_email": per_email,
+    }
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# TOOL 5: check_contact_eligible
+# ═══════════════════════════════════════════════════════════════════════════════
+
+@tool
+def check_contact_eligible(contact: dict) -> dict:
+    """
+    Check whether a contact has a usable email for outreach.
+
+    Args:
+        contact: contact dict with at least an 'email' field
+
+    Returns:
+        {
+            "eligible": bool,
+            "reason": str,
+            "email": str
+        }
+    """
+    email = (contact.get("email") or "").strip()
+
+    if not email:
+        return {"eligible": False, "reason": "no_email", "email": ""}
+    if "@" not in email:
+        return {"eligible": False, "reason": "invalid_email_format", "email": email}
+    if email.endswith(("@example.com", "@test.com", "@placeholder.com")):
+        return {"eligible": False, "reason": "placeholder_email", "email": email}
+
+    return {"eligible": True, "reason": "ok", "email": email}
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# SERVICE CLASS (tool provider for agent4)
+# ═══════════════════════════════════════════════════════════════════════════════
+
+class MailService:
+    """Exposes email-related tools for Agent 4 to bind into its tool belt."""
+
+    def __init__(self):
+        print("✅ MailService v3 — Tool layer for Agent 4")
+        print("   Tools: validate_email_content, create_sequence_object, "
+              "create_email_objects, assess_email_quality, check_contact_eligible")
+
+    def get_tools(self) -> list:
+        """Return all mail-service tools for agent binding."""
+        return [
+            validate_email_content,
+            create_sequence_object,
+            create_email_objects,
+            assess_email_quality,
+            check_contact_eligible,
+        ]
+
+
+mail_service = MailService()

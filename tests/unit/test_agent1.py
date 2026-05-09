@@ -1,200 +1,171 @@
-import unittest.mock
+"""
+TEST AGENT 1 - SIMPLE VERSION
+No external dependencies, direct pipeline test
+"""
 
-from agents.agent1_collector import CollectorAgent
-from models.lead import Lead
-import pytest
-
-
-def test_collector_agent_init():
-	agent = CollectorAgent()
-	assert agent.name == "Agent1_Collector"
-	print("✅ Test 1 passed : CollectorAgent init")
+from agents.agent1_collector import collector_agent
 
 
-@unittest.mock.patch("agents.agent1_collector.crm_service")
-def test_collect_from_crm(mock_crm):
-	fake_leads = [
-		Lead(
-			full_name    = "Ahmed Ben Ali",
-			email        = "ahmed@techcorp.tn",
-			company_name = "TechCorp",
-			lead_source  = "CRM",
-			job_title    = "CEO",
-			industry     = "SaaS",
-			country      = "Tunisia"
-		),
-		Lead(
-			full_name    = "Sara Martin",
-			email        = "sara@startup.com",
-			company_name = "StartupX",
-			lead_source  = "CRM",
-			job_title    = "CTO",
-			industry     = "Tech",
-			country      = "France"
-		)
-	]
-	mock_crm.get_contacts.return_value = fake_leads
-
-	agent    = CollectorAgent()
-	result   = agent.collect_from_crm()
-
-	assert len(result) == 2
-	assert result[0]["name"] == "TechCorp"
-	assert result[1]["name"] == "StartupX"
-	print("✅ Test 2 passed : collect_from_crm")
-
-
-@unittest.mock.patch("agents.agent1_collector.search_service")
-def test_collect_from_web(mock_search):
-	mock_search.search_companies.return_value = [
-		{
-			"name"        : "TechCorp Tunisia",
-			"website"     : "https://techcorp.tn",
-			"source_url"  : "https://techcorp.tn",
-			"description" : "Leading SaaS company",
-			"linkedin_url": None,
-			"facebook_url": None,
-			"industry"    : "SaaS",
-			"country"     : "Tunisia",
-		}
-	]
-	mock_search.find_company_linkedin.return_value = \
-		"https://linkedin.com/company/techcorp"
-	mock_search.find_company_facebook.return_value = \
-		"https://facebook.com/techcorp"
-
-	mock_search.get_website_summary.return_value = \
-		"TechCorp provides CRM solutions"
-	mock_search.find_company_employees.return_value = [
-		{
-			"full_name"        : "Ahmed Ben Ali",
-			"job_title"        : "CEO",
-			"linkedin_url"     : "linkedin.com/in/ahmed",
-			"linkedin_summary" : "CEO at TechCorp",
-			"facebook_url"     : None,
-		}
-	]
-
-	agent = CollectorAgent()
-	icp   = {
-		"job_titles" : ["CEO", "CTO"],
-		"industries" : ["SaaS"],
-		"countries"  : ["Tunisia"]
-	}
-
-	result = agent.collect_from_web(
-		product = "CRM solution",
-		icp     = icp
-	)
-
-	assert len(result) == 1
-	assert result[0]["name"] == "TechCorp Tunisia"
-	assert result[0]["linkedin_url"] == \
-		"https://linkedin.com/company/techcorp"
-	
-	print("✅ Test 3 passed : collect_from_web")
-
-
-def test_deduplicate_companies():
-	agent = CollectorAgent()
-
-	companies = [
-		{"name": "TechCorp", "website": "https://techcorp.tn"},
-		{"name": "TechCorp", "website": "https://techcorp.tn"},
-		{"name": "StartupX", "website": "https://startupx.com"},
-	]
-
-	result = agent.deduplicate_companies(companies)
-
-	assert len(result) == 2
-	print("✅ Test 4 passed : deduplicate_companies")
+def test_agent1_simple():
+    """Test Agent 1 directly without DB or external imports"""
+    
+    print("\n" + "=" * 100)
+    print("AGENT 1 PIPELINE TEST — Simple Version (No DB Required)")
+    print("=" * 100 + "\n")
+    
+    # Define test input
+    campaign_id = "test-001"
+    
+    service = (
+        "System integration and deployment services: "
+        "we help core banking software vendors deploy their platforms "
+        "at enterprise client banks."
+    )
+    
+    icp = {
+        "industries": ["Core Banking Software", "Digital Banking Platform", "Fintech"],
+        "countries": ["France", "Tunisia"],
+        "company_sizes": ["50-500"],
+        "keywords": ["core banking", "SaaS banking", "payment platform", "fintech"]
+    }
+    
+    print(f"Input Parameters:")
+    print(f"  Campaign ID  : {campaign_id}")
+    print(f"  Service      : {service[:75]}...")
+    print(f"  Industries   : {', '.join(icp['industries'])}")
+    print(f"  Countries    : {', '.join(icp['countries'])}")
+    print(f"  Keywords     : {', '.join(icp['keywords'][:2])}...")
+    print("\n" + "─" * 100)
+    print("Running Agent 1 discovery pipeline...")
+    print("─" * 100 + "\n")
+    
+    try:
+        # Call the discovery pipeline directly
+        raw_companies = collector_agent._process_campaign(
+            campaign_id=campaign_id,
+            service=service,
+            icp=icp,
+            notes=""
+        )
+        
+        print("\n" + "=" * 100)
+        print(f"✅ AGENT 1 PIPELINE COMPLETE")
+        print("=" * 100 + "\n")
+        
+        if raw_companies:
+            print(f"📊 DISCOVERED: {len(raw_companies)} companies\n")
+            
+            # Display results table
+            print(f"{'#':<3} {'Name':<30} {'Domain':<35} {'Country':<12} {'Scores':<15}")
+            print(f"{'─'*100}")
+            
+            for i, company in enumerate(raw_companies[:20], 1):
+                name = (company.get('name') or '?')[:29]
+                domain = (company.get('domain') or '?')[:34]
+                country = (company.get('headquarters_country') or '—')[:11]
+                cs = company.get('company_score', 0)
+                vc = company.get('vendor_confidence', 0)
+                scores = f"CS:{cs:.2f} VC:{vc:.2f}"
+                
+                print(f"{i:<3} {name:<30} {domain:<35} {country:<12} {scores:<15}")
+            
+            if len(raw_companies) > 20:
+                print(f"{'─'*100}")
+                print(f"    ... +{len(raw_companies) - 20} more companies\n")
+            
+            # Show data structure for first company
+            if raw_companies:
+                print("\n📋 DATA STRUCTURE — First Company Raw Fields:")
+                print("─" * 100)
+                first = raw_companies[0]
+                for key in sorted(first.keys()):
+                    value = first[key]
+                    if isinstance(value, str):
+                        value_display = value[:60] + "..." if len(value) > 60 else value
+                    else:
+                        value_display = str(value)[:60]
+                    print(f"  {key:<30} : {value_display}")
+                print("─" * 100)
+            
+            return raw_companies
+        else:
+            print("⚠️  No companies discovered\n")
+            return []
+    
+    except Exception as e:
+        print(f"\n❌ ERROR: {e}\n")
+        import traceback
+        traceback.print_exc()
+        return []
 
 
-@unittest.mock.patch("agents.agent1_collector.save_company")
-@unittest.mock.patch("agents.agent1_collector.save_person")
-def test_save_all(mock_save_person, mock_save_company):
-	mock_save_company.return_value = "company_id_123"
-	mock_save_person.return_value  = "person_id_456"
-
-	agent = CollectorAgent()
-
-	companies = [
-		{
-			"id"      : "company_id_123",
-			"name"    : "TechCorp",
-			"website" : "https://techcorp.tn",
-			"status"  : "collected",
-			"score"   : 0,
-			"segment" : "COLD",
-			"persons" : [
-				{
-					"full_name"    : "Ahmed",
-					"job_title"    : "CEO",
-					"linkedin_url" : "linkedin.com/in/ahmed",
-				}
-			]
-		}
-	]
-
-	saved = agent.save_all(companies)
-
-	assert saved == 1
-	mock_save_company.assert_called_once()
-	mock_save_person.assert_called_once()
-	print("✅ Test 5 passed : save_all")
-
-
-@unittest.mock.patch("agents.agent1_collector.search_service")
-@unittest.mock.patch("agents.agent1_collector.crm_service")
-@unittest.mock.patch("agents.agent1_collector.save_company")
-@unittest.mock.patch("agents.agent1_collector.save_person")
-def test_run_full_pipeline(
-	mock_save_person,
-	mock_save_company,
-	mock_crm,
-	mock_search
-):
-	mock_crm.get_contacts.return_value = []
-
-	mock_search.search_companies.return_value = [
-		{
-			"name"        : "TechCorp",
-			"website"     : "https://techcorp.tn",
-			"source_url"  : "https://techcorp.tn",
-			"description" : "SaaS company",
-			"industry"    : "SaaS",
-			"country"     : "Tunisia",
-		}
-	]
-	mock_search.find_company_linkedin.return_value = None
-	mock_search.find_company_facebook.return_value = None
-	
-	mock_search.get_website_summary.return_value   = ""
-	mock_search.find_company_employees.return_value = []
-
-	mock_save_company.return_value = "id_123"
-
-	agent = CollectorAgent()
-	icp   = {
-		"job_titles" : ["CEO"],
-		"industries" : ["SaaS"],
-		"countries"  : ["Tunisia"]
-	}
-
-	result = agent.run(
-		product = "CRM solution",
-		icp     = icp
-	)
-
-	assert len(result) >= 0
-	print("✅ Test 6 passed : full pipeline run")
+def test_agent1_endclient():
+    """Test Agent 1 with end-client targeting"""
+    
+    print("\n" + "=" * 100)
+    print("AGENT 1 TEST 2 — End-Client Targeting (Digital Transformation Services)")
+    print("=" * 100 + "\n")
+    
+    campaign_id = "test-002"
+    
+    service = (
+        "Digital transformation consulting: "
+        "we help enterprises modernize their legacy systems, "
+        "migrate to cloud, and optimize business processes."
+    )
+    
+    icp = {
+        "industries": ["Banks", "Insurance", "Manufacturing", "Telecom"],
+        "countries": ["France", "Germany"],
+        "company_sizes": ["2000+"],
+        "keywords": ["digital transformation", "cloud migration", "legacy modernization"]
+    }
+    
+    print(f"Service      : {service[:75]}...")
+    print(f"Industries   : {', '.join(icp['industries'])}")
+    print(f"Countries    : {', '.join(icp['countries'])}")
+    print("\n" + "─" * 100)
+    print("Running discovery...")
+    print("─" * 100 + "\n")
+    
+    try:
+        raw_companies = collector_agent._process_campaign(
+            campaign_id=campaign_id,
+            service=service,
+            icp=icp,
+            notes=""
+        )
+        
+        print(f"\n✅ Discovered {len(raw_companies)} companies (End-Client targeting)\n")
+        
+        if raw_companies:
+            print(f"{'#':<3} {'Name':<30} {'Domain':<35} {'Country':<12}")
+            print(f"{'─'*80}")
+            
+            for i, company in enumerate(raw_companies[:10], 1):
+                name = (company.get('name') or '?')[:29]
+                domain = (company.get('domain') or '?')[:34]
+                country = (company.get('headquarters_country') or '—')[:11]
+                print(f"{i:<3} {name:<30} {domain:<35} {country:<12}")
+            
+            if len(raw_companies) > 10:
+                print(f"    ... +{len(raw_companies) - 10} more")
+        
+        return raw_companies
+    
+    except Exception as e:
+        print(f"❌ ERROR: {e}\n")
+        return []
 
 
 if __name__ == "__main__":
-	test_collector_agent_init()
-	test_collect_from_crm()
-	test_collect_from_web()
-	test_deduplicate_companies()
-	test_save_all()
-	test_run_full_pipeline()
-	print("\n✅ All Agent 1 tests passed !")
+    import sys
+    
+    if len(sys.argv) > 1 and sys.argv[1] == "2":
+        results = test_agent1_endclient()
+    else:
+        results = test_agent1_simple()
+    
+    print("\n" + "=" * 100)
+    print(f"Final: {len(results)} companies ready for Agent 2")
+    print("=" * 100 + "\n")

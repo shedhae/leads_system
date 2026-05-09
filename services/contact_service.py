@@ -42,6 +42,12 @@ _TIMEOUT = 12
 _APOLLO_KEY = getattr(settings, "APOLLO_API_KEY", None) or os.getenv("APOLLO_API_KEY", "")
 _APOLLO_BASE = "https://api.apollo.io/v1"
 
+_HUNTER_KEY = getattr(settings, "HUNTER_API_KEY", None) or os.getenv("HUNTER_API_KEY", "")
+_HUNTER_BASE = "https://api.hunter.io/v2/email-finder"
+
+_ABSTRACT_EMAIL_KEY = getattr(settings, "ABSTRACT_EMAIL_API_KEY", None) or os.getenv("ABSTRACT_EMAIL_API_KEY", "")
+_ABSTRACT_EMAIL_BASE = "https://emailreputation.abstractapi.com/v1/"
+
 # Apify configuration
 _APIFY_KEY = getattr(settings, "APIFY_API_TOKEN", None) or os.getenv("APIFY_API_TOKEN", "")
 _APIFY_ACTOR_ID = "bfH8Ermocz8oYKQVO"  # LinkedIn email extractor actor
@@ -226,6 +232,94 @@ def discover_contacts_tavily(company_name: str, domain: str = "",
             pass
 
     return {"contacts": contacts, "source": "tavily_search"}
+
+
+@tool
+def find_email_hunter(first_name: str, last_name: str, domain: str) -> dict:
+    """Find a contact email via Hunter email finder."""
+    if not first_name or not last_name or not domain:
+        return {"email": None, "status": "invalid_input"}
+    if not _HUNTER_KEY:
+        return {"email": None, "status": "unavailable"}
+
+    params = {
+        "domain": domain,
+        "first_name": first_name,
+        "last_name": last_name,
+        "api_key": _HUNTER_KEY,
+    }
+
+    try:
+        resp = httpx.get(_HUNTER_BASE, params=params, timeout=_TIMEOUT)
+        if resp.status_code == 429:
+            return {"email": None, "status": "quota_exceeded"}
+        if resp.status_code != 200:
+            return {"email": None, "status": "error"}
+
+        payload = resp.json() or {}
+        data = payload.get("data", {}) or {}
+
+        email = data.get("email")
+        if not email:
+            return {"email": None, "status": "not_found"}
+
+        score = data.get("score") or 0
+        verification = (data.get("verification") or {}).get("status") or ""
+        accept_all = bool(data.get("accept_all"))
+
+        if verification == "valid":
+            email_status = "verified"
+        elif accept_all or score >= 80:
+            email_status = "likely"
+        else:
+            email_status = "none"
+
+        return {
+            "email": email,
+            "email_status": email_status,
+            "score": score,
+            "verification": verification,
+            "accept_all": accept_all,
+            "status": "ok",
+        }
+
+    except Exception:
+        return {"email": None, "status": "error"}
+
+
+@tool
+def validate_email_abstract(email: str) -> dict:
+    """Validate an email address via Abstract Email Validation API."""
+    if not email:
+        return {"status": "invalid_input"}
+    if not _ABSTRACT_EMAIL_KEY:
+        return {"status": "unavailable"}
+
+    params = {
+        "api_key": _ABSTRACT_EMAIL_KEY,
+        "email": email,
+    }
+
+    try:
+        resp = httpx.get(_ABSTRACT_EMAIL_BASE, params=params, timeout=_TIMEOUT)
+        if resp.status_code == 429:
+            return {"status": "quota_exceeded"}
+        if resp.status_code != 200:
+            return {"status": "error"}
+
+        payload = resp.json() or {}
+        deliverability = payload.get("email_deliverability", {}) or {}
+        status = deliverability.get("status") or "unknown"
+
+        return {
+            "status": status,
+            "status_detail": deliverability.get("status_detail"),
+            "is_format_valid": bool(deliverability.get("is_format_valid")),
+            "is_smtp_valid": bool(deliverability.get("is_smtp_valid")),
+            "is_mx_valid": bool(deliverability.get("is_mx_valid")),
+        }
+    except Exception:
+        return {"status": "error"}
 
 
 def _extract_name_from_linkedin_title(title: str) -> str:

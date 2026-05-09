@@ -1,43 +1,48 @@
 """
-agents/agent3_collector.py  — v12  (target_type-aware pipeline)
+AGENT 1: CAMPAIGN COLLECTOR
 
-FIXES from v11:
-  CRITICAL FIX 1 — Phase 0 target_type detection:
-    v11: LLM looked at ICP industries and defaulted to "vendor"
-    v12: Explicit verb-based detection in prompt:
-      "we help companies" / "we implement" / "consulting" → end_client
-      "we build" / "our platform" / "we sell software" → vendor
-      Both signals → mixed
+ROLE:
+  Read launched campaigns from DB, discover matching companies, and write
+  results to the shared GraphState for Agent 2 to consume.
 
-  CRITICAL FIX 2 — Query generation adapts to target_type:
-    vendor:     "Temenos alternatives France", "core banking software vendor Tunisia"
-    end_client: "fintech companies France hiring DevOps", "banks Switzerland cloud migration"
-    mixed:      both patterns
+FLOW:
+  1. Read launched campaigns from DB  (status="launched")
+  2. For each campaign:
+       a. Extract ICP  (industries, countries, keywords, company_sizes)
+       b. Extract service + description  → product_description
+       c. Run LLM-powered search intelligence (Phase 0)
+       d. Search for companies (Track A + Track B)
+       e. Scrape homepages
+       f. Pre-filter + deduplicate
+  3. Normalise each company into CompanyState
+       → name, domain, industry, description, linkedin_url, country
+  4. Write to GraphState — NO DB save, NO JSON export
 
-  CRITICAL FIX 3 — Search service blocklist is now target_type-aware:
-    vendor:     blocks banks, telecoms, enterprises (they're customers, not leads)
-    end_client: ALLOWS banks, telecoms, enterprises (they ARE the leads)
-    Passed via search_companies(target_type=...) parameter
-
-  CRITICAL FIX 4 — Pre-filter adapts gates:
-    vendor:     rejects end_user_type (bank/broker/telecom)
-    end_client: KEEPS end_user_type, rejects associations + noise only
+WHAT CHANGES vs old version:
+  - run() now reads campaigns from DB (was: took product/icp as params)
+  - All DB-save and JSON-export code removed
+  - agent1_node() added as LangGraph-compatible entry point
+  - Returns partial GraphState (only keys agent1 produces)
 """
 
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
-import uuid
-from datetime import datetime
 
 from langchain_openai import ChatOpenAI
 from langchain_community.chat_models import ChatOllama
 
 from services.search_service import search_service
-from db.postgres import save_company
+from db.Crud.campaign import get_campaign, list_campaigns
+from db.schemas.campaign import Campaign
 from config.config import settings
+from core.state import CompanyState, campaign_to_state, company_to_state
+
+logger = logging.getLogger(__name__)
+logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(name)s] %(message)s")
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -47,7 +52,7 @@ from config.config import settings
 def _build_llm():
     if settings.Qwen_API_KEY:
         return ChatOpenAI(
-            model=os.getenv("QWEN_MODEL", "qwen3.6-plus-preview:free"),
+            model=os.getenv("QWEN_MODEL", "qwen-2.5-72b-instruct"),
             api_key=settings.Qwen_API_KEY,
             base_url=os.getenv("QWEN_BASE_URL", "https://openrouter.ai/api/v1"),
             temperature=0,
@@ -68,7 +73,7 @@ def _build_llm():
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# PHASE 0: ICP TRANSLATION (FIXED target_type detection)
+# PHASE 0: ICP TRANSLATION
 # ═══════════════════════════════════════════════════════════════════════════════
 
 _PHASE0_SYSTEM = """You are a senior B2B growth strategist. Transform a product/service + ICP into search intelligence.
@@ -188,42 +193,33 @@ def _phase0_translate(llm, product: str, icp: dict) -> dict:
         start, end = text.find("{"), text.rfind("}")
         if start != -1 and end != -1:
             result = json.loads(text[start:end + 1])
-            # Validate target_type
             tt = result.get("target_type", "")
             if tt not in ("vendor", "end_client", "mixed"):
                 result["target_type"] = _detect_target_type_fallback(product, icp)
             return result
     except Exception as e:
-        print(f"  ⚠ Phase 0 failed: {e}")
+        print(f"  Phase 0 failed: {e}")
 
-    # Full fallback
     tt = _detect_target_type_fallback(product, icp)
-    return _build_fallback_intel(product, icp, tt)
+    return _build_fallback_intel(icp, tt)
 
 
 def _detect_target_type_fallback(product: str, icp: dict) -> str:
-    """Pure Python target_type detection when LLM fails or returns garbage."""
+    """Pure Python target_type detection when LLM fails."""
     p = product.lower()
     industries = " ".join(icp.get("industries", [])).lower()
 
-    # Service indicators
     service_kw = ["we help", "we implement", "we consult", "consulting",
                   "implementation services", "migration services", "we deploy for",
                   "we assist", "we support", "advisory", "managed services",
                   "integration services", "transformation services",
                   "nous aidons", "services de conseil", "services d'intégration"]
-
-    # Vendor indicators
     vendor_kw = ["we build", "our platform", "our software", "our product",
                  "our api", "our saas", "we sell", "we provide a platform",
                  "our solution enables", "notre plateforme", "notre logiciel"]
-
-    # Industry indicates end-clients
     endclient_industries = ["bank", "retail", "telecom", "manufactur",
                             "insurance", "enterprise", "hospital", "pharma",
                             "logistics", "transport", "energy", "utility"]
-
-    # Industry indicates vendors
     vendor_industries = ["software vendor", "saas provider", "platform provider",
                          "technology vendor", "éditeur"]
 
@@ -241,22 +237,19 @@ def _detect_target_type_fallback(product: str, icp: dict) -> str:
         return "vendor"
     if total_svc > 0 and total_vnd > 0:
         return "mixed"
-
-    # Default: if product mentions "consulting", "services", "implementation" → end_client
     if any(k in p for k in ["consulting", "services", "implementation", "migration"]):
         return "end_client"
-
     return "vendor"
 
 
-def _build_fallback_intel(product: str, icp: dict, target_type: str) -> dict:
+def _build_fallback_intel(icp: dict, target_type: str) -> dict:
     """Build fallback search intelligence when LLM fails."""
     countries = icp.get("countries", ["France"])
     industries = icp.get("industries", ["technology"])
     keywords = icp.get("keywords", [])
 
-    track_a = []
-    track_b = []
+    track_a: list[str] = []
+    track_b: list[str] = []
 
     if target_type == "end_client":
         for c in countries[:4]:
@@ -270,7 +263,7 @@ def _build_fallback_intel(product: str, icp: dict, target_type: str) -> dict:
             track_b.append(f"{industries[0] if industries else 'companies'} {c} site:kompass.com")
     elif target_type == "vendor":
         for c in countries[:4]:
-            kw = keywords[0] if keywords else industries[0] if industries else "software"
+            kw = keywords[0] if keywords else (industries[0] if industries else "software")
             track_a.append(f"{kw} software vendor {c}")
             track_a.append(f"{kw} company {c}")
         track_a.append(f"éditeur logiciel {countries[0]}")
@@ -297,66 +290,44 @@ def _build_fallback_intel(product: str, icp: dict, target_type: str) -> dict:
     }
 
 
-
-
-
 # ═══════════════════════════════════════════════════════════════════════════════
-# PRE-FILTER (target_type-aware gates)
+# PRE-FILTER
 # ═══════════════════════════════════════════════════════════════════════════════
 
-def _pre_filter(candidates: list[dict], target_type: str) -> tuple[list[dict], list[str]]:
+def _pre_filter(candidates: list[dict]) -> tuple[list[dict], list[str]]:
     passed, rejected = [], []
-
     for c in candidates:
         name = c.get("name", "?")
         domain = c.get("domain", "?")
         cs = c.get("company_score", 0)
 
-        # ─────────────────────────────
-        # Gate 1: HARD NOISE (safe)
-        # ─────────────────────────────
         if c.get("is_association", False):
-            rejected.append(f"  ✗ {name[:35]:<35} {domain:<25} association")
+            rejected.append(f"  x {name[:35]:<35} {domain:<25} association")
             continue
-
-        # ─────────────────────────────
-        # Gate 2: ZERO SIGNAL (safe)
-        # ─────────────────────────────
         if not c.get("is_likely_company", False) and cs < 0.1:
-            rejected.append(f"  ✗ {name[:35]:<35} {domain:<25} low_signal={cs}")
+            rejected.append(f"  x {name[:35]:<35} {domain:<25} low_signal={cs}")
             continue
 
-        # ─────────────────────────────
-        # Gate 3: DOMAIN-BASED NOISE (VERY IMPORTANT)
-        # ─────────────────────────────
         d = (domain or "").lower()
-
         if any(x in d for x in [
-            "news", "media", "magazine", "blog",
-            "journal", "press",
-            "event", "summit", "conference",
-            "gov", "gouv",
-            "directory", "annuaire",
-            "clutch", "sortlist", "europages",
+            "news", "media", "magazine", "blog", "journal", "press",
+            "event", "summit", "conference", "gov", "gouv",
+            "directory", "annuaire", "clutch", "sortlist", "europages",
         ]):
-            rejected.append(f"  ✗ {name[:35]:<35} {domain:<25} hard_noise")
+            rejected.append(f"  x {name[:35]:<35} {domain:<25} hard_noise")
             continue
 
-        # ─────────────────────────────
-        # ✅ EVERYTHING ELSE PASSES
-        # ─────────────────────────────
         passed.append(c)
-
     return passed, rejected
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# DEDUP + NORMALIZE
+# DEDUP
 # ═══════════════════════════════════════════════════════════════════════════════
 
 _LEGAL_SUFFIXES = re.compile(
     r"\s+(SA|SAS|SARL|GmbH|AG|Ltd|LLC|Inc|BV|NV|SE|Pty|PLC|SpA|SRL)\.?$",
-    re.IGNORECASE
+    re.IGNORECASE,
 )
 
 def _norm(name: str) -> str:
@@ -367,137 +338,241 @@ def _dedupe(companies: list[dict]) -> list[dict]:
     for c in companies:
         d = c.get("domain", "").lower()
         n = _norm(c.get("name", "")).lower()
-        if d in sd or (n and n in sn): continue
-        if d: sd.add(d)
-        if n: sn.add(n)
+        if d in sd or (n and n in sn):
+            continue
+        if d:
+            sd.add(d)
+        if n:
+            sn.add(n)
         u.append(c)
     return u
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# SAVE
+# DB HELPERS
 # ═══════════════════════════════════════════════════════════════════════════════
 
-def _save(companies: list[dict], campaign_id: str | None) -> int:
-    saved = 0
-    for c in companies:
-        try:
-            save_company({
-                "id": str(uuid.uuid4()),
-                "name": c.get("name"),
-                "website": c.get("domain"),
-                "country": c.get("headquarters_country"),
-                "status": "collected",
-                "created_at": datetime.now(),
-                "updated_at": datetime.now(),
-            })
-            saved += 1
-        except Exception as e:
-            print(f"  ⚠ Save failed: {c.get('name')} — {e}")
-    return saved
+def _load_one_campaign_from_db(state: dict) -> Campaign | None:
+    """
+    Load exactly ONE launched campaign.
 
+    Priority:
+      1. state["campaign_id"]  — specific campaign requested by the caller
+      2. Most recently launched campaign in DB (launched_at DESC)
 
-# ═══════════════════════════════════════════════════════════════════════════════
-# SAVE TO JSON
-# ═══════════════════════════════════════════════════════════════════════════════
+    Returns None if nothing eligible is found.
+    """
+    requested_id = state.get("campaign_id")
+    if requested_id:
+        campaign = get_campaign(requested_id)
+        if campaign and campaign.status == "launched":
+            return campaign
+        return None
 
-def _save_to_json(companies: list[dict], filename: str = "collected_companies.json") -> int:
-    """Save collected companies to JSON file for next agent"""
-    try:
-        data = []
-        for c in companies:
-            data.append({
-                "name": c.get("name"),
-                "website": c.get("domain"),
-              
-            })
-        
-        with open(filename, "w", encoding="utf-8") as f:
-            json.dump(data, f, indent=2, ensure_ascii=False)
-        
-        print(f"   ✅ Saved {len(data)} companies to {filename}")
-        return len(data)
-    except Exception as e:
-        print(f"   ⚠ JSON save failed: {e}")
-        return 0
+    # Pick the most recently launched campaign (list_campaigns orders by created_at DESC)
+    all_launched = list_campaigns(status="launched")
+    return all_launched[0] if all_launched else None
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
-# MAIN AGENT
+# MAIN AGENT CLASS
 # ═══════════════════════════════════════════════════════════════════════════════
 
 class CollectorAgent:
 
     def __init__(self) -> None:
-        self.name = "CollectorAgent_v12"
+        self.name = "Agent1_Collector"
         self.llm = _build_llm()
         self.tools = search_service.get_tools()
         self._t = {getattr(t, "name", ""): t for t in self.tools}
-        print("✅ CollectorAgent v12 — target_type-aware pipeline")
+        print("CollectorAgent ready — DB-driven, state-aware pipeline")
 
     def _call(self, name: str, args: dict):
         tool = self._t.get(name)
-        if not tool: raise RuntimeError(f"Tool '{name}' not found")
+        if not tool:
+            raise RuntimeError(f"Tool '{name}' not found")
         return tool.invoke(args)
 
-    def run(self, product: str, icp: dict,
-            campaign_id: str | None = None, save: bool = True) -> list[dict]:
+    # ──────────────────────────────────────────────────────────────────────────
+    # PUBLIC: main entry point called by agent1_node
+    # ──────────────────────────────────────────────────────────────────────────
 
-        print(f"\n{'='*75}")
-        print(f"  CollectorAgent v12 — target_type-aware")
-        print(f"  Product: {product[:70]}...")
-        print(f"{'='*75}\n")
+    def run(self, state: dict) -> dict:
+        """
+        Read launched campaigns from DB, discover companies, return partial
+        GraphState update (only keys agent1 produces).
 
-        # ═══ PHASE 0+1: ICP Translation ═══
-        print("🧠 Phase 0: ICP translation...")
-        intel = _phase0_translate(self.llm, product, icp)
+        Reads from state:
+            campaign_id (optional) — restrict to a single campaign
+
+        Writes to GraphState:
+            campaigns                 list[CampaignState]
+            companies                 list[CompanyState]
+                                       each company carries:
+                                         name, domain, industry, description,
+                                         linkedin_url, country, campaign_id,
+                                         campaign_service
+            campaign_runs             per-campaign run details
+            processed_campaigns       summary list
+            total_campaigns
+            total_companies_collected
+            next_agent
+        """
+        print(f"\n{'='*80}")
+        print("AGENT 1: CAMPAIGN COLLECTOR")
+        print(f"{'='*80}\n")
+
+        logger.info("Loading one launched campaign from database...")
+        campaign = _load_one_campaign_from_db(state)
+
+        if campaign is None:
+            print("No launched campaign found in database.")
+            print("Create a campaign and set status='launched' first.")
+            return {
+                "campaigns": [],
+                "companies": [],
+                "campaign_runs": [],
+                "processed_campaigns": [],
+                "total_campaigns": 0,
+                "total_companies_collected": 0,
+                "error": "no_launched_campaigns",
+                "message": "No launched campaign found in database",
+                "next_agent": "end",
+            }
+
+        campaign_state = campaign_to_state(campaign)
+        campaign_id    = campaign_state["campaign_id"]
+        service        = campaign_state["service"]        # campaigns.service — the product/service description
+        notes          = campaign_state.get("description") or ""   # campaigns.description — optional campaign notes
+        icp            = campaign_state["icp"]
+
+        print(f"  Campaign   : {campaign_id}")
+        print(f"  Service    : {service}")
+        print(f"  Notes      : {notes or 'N/A'}")
+        print(f"  Industries : {', '.join(icp['industries'])}")
+        print(f"  Countries  : {', '.join(icp['countries'])}")
+        print(f"  Keywords   : {', '.join(icp['keywords'])}")
+        print(f"  Sizes      : {', '.join(icp['company_sizes'])}\n")
+
+        logger.info("Processing campaign id=%s service=%s", campaign_id, service)
+
+        raw_companies = self._process_campaign(
+            campaign_id=campaign_id,
+            service=service,
+            notes=notes,
+            icp=icp,
+        )
+
+        # Normalise into CompanyState — Agent 2 reads service, name, domain,
+        # industry, description, linkedin_url, country from the state
+        companies: list[CompanyState] = [
+            company_to_state(c, campaign_id=campaign_id, service=service)
+            for c in raw_companies
+        ]
+
+        print(f"\n{'='*80}")
+        print("AGENT 1 COMPLETE")
+        print(f"  Campaign  : {campaign_id}")
+        print(f"  Companies : {len(companies)}")
+        print(f"{'='*80}\n")
+
+        logger.info("Agent 1 complete: campaign=%s companies=%d", campaign_id, len(companies))
+
+        # Return ONLY what agent1 produces — LangGraph merges into existing state
+        return {
+            "campaigns": [campaign_state],
+            "companies": companies,
+            "campaign_runs": [{
+                **campaign_state,
+                "companies": companies,
+                "companies_collected": len(companies),
+            }],
+            "processed_campaigns": [{
+                "campaign_id": campaign_id,
+                "service": campaign_state["service"],
+                "companies_collected": len(companies),
+            }],
+            "total_campaigns": 1,
+            "total_companies_collected": len(companies),
+            "next_agent": "agent2_scraper",
+        }
+
+    # ──────────────────────────────────────────────────────────────────────────
+    # PRIVATE: per-campaign search + scrape pipeline
+    # ──────────────────────────────────────────────────────────────────────────
+
+    def _process_campaign(
+        self,
+        campaign_id: str,
+        service: str,           # campaigns.service — the product/service description
+        icp: dict,
+        notes: str = "",        # campaigns.description — optional additional campaign notes
+    ) -> list[dict]:
+        """
+        Run the full discovery pipeline for one campaign.
+
+        Steps:
+          Phase 0 — service + ICP → search queries (LLM)
+          Phase 2 — search web (Track A: direct, Track B: directories)
+          Phase 3 — scrape homepages
+          Filter  — pre-filter + dedup
+
+        Returns raw company dicts (not yet normalised into CompanyState).
+        Each dict contains at minimum: name, domain, website, country, industry,
+        description, linkedin_url (fields populated by homepage scraping).
+        """
+        # Build the full context string for the LLM: service is the main description,
+        # notes (campaigns.description) adds optional campaign-level context
+        llm_context = f"{service}\n\n{notes}" if notes else service
+
+        print(f"  Phase 0: ICP translation for campaign {campaign_id}...")
+        intel       = _phase0_translate(self.llm, llm_context, icp)
         target_type = intel.get("target_type", "vendor")
-        queries_a = intel.get("queries", {}).get("track_a", [])
-        queries_b = intel.get("queries", {}).get("track_b", [])
+        queries_a   = intel.get("queries", {}).get("track_a", [])
+        queries_b   = intel.get("queries", {}).get("track_b", [])
 
         if not queries_a and isinstance(intel.get("queries"), list):
-            all_q = intel["queries"]
+            all_q     = intel["queries"]
             queries_a = [q for q in all_q if "site:" not in q]
             queries_b = [q for q in all_q if "site:" in q]
 
-        print(f"   🎯 Target type: {target_type}")
-        print(f"   📋 Track A: {len(queries_a)} queries, Track B: {len(queries_b)} queries")
+        print(f"  Target type : {target_type}")
+        print(f"  Track A     : {len(queries_a)} queries | Track B: {len(queries_b)} queries")
         for q in queries_a[:8]:
-            print(f"     A: {q}")
+            print(f"    A: {q}")
         if len(queries_a) > 8:
-            print(f"     ... +{len(queries_a) - 8}")
+            print(f"    ... +{len(queries_a) - 8} more")
         for q in queries_b:
-            print(f"     B: {q}")
+            print(f"    B: {q}")
 
         kp = intel.get("search_intelligence", {}).get("known_players", [])
         if kp:
-            print(f"   🏢 Known players: {', '.join(str(p) for p in kp[:8])}")
+            print(f"  Known players: {', '.join(str(p) for p in kp[:8])}")
 
-        # ═══ PHASE 2: Search ═══
-        print(f"\n🔍 Phase 2: Searching (target_type={target_type})...")
+        # ── Phase 2: Search ──────────────────────────────────────────────────
+        print(f"\n  Phase 2: Searching (target_type={target_type})...")
         all_cand: list[dict] = []
         dir_pages: list[dict] = []
         seen: set[str] = set()
 
-        # Track A
-        print(f"\n   Track A ({len(queries_a)} queries):")
+        print(f"  Track A ({len(queries_a)} queries):")
         for q in queries_a:
             try:
                 res = self._call("search_companies",
                                  {"query": q, "max_results": 10, "target_type": target_type})
                 if res.get("error"):
-                    print(f"   [ERR]  {q[:50]} — {res.get('error')}")
+                    print(f"    [ERR] {q[:50]} — {res.get('error')}")
                     continue
                 new = [r for r in res.get("direct_results", [])
                        if r.get("domain") and r["domain"] not in seen]
-                for r in new: seen.add(r["domain"])
+                for r in new:
+                    seen.add(r["domain"])
                 all_cand.extend(new)
                 dir_pages.extend(res.get("directory_hits", []))
-                print(f"   [{len(new):2d} new]  {q[:65]}")
+                print(f"    [{len(new):2d} new] {q[:65]}")
             except Exception as e:
-                print(f"   [ERR]  {q[:50]} — {e}")
+                print(f"    [ERR] {q[:50]} — {e}")
 
-        # Track B queries
         for q in queries_b:
             try:
                 res = self._call("search_companies",
@@ -507,14 +582,16 @@ class CollectorAgent:
                 dir_pages.extend(res.get("directory_hits", []))
                 for r in res.get("direct_results", []):
                     if r.get("domain") and r["domain"] not in seen:
-                        seen.add(r["domain"]); all_cand.append(r)
-            except Exception: pass
+                        seen.add(r["domain"])
+                        all_cand.append(r)
+            except Exception:
+                pass
 
-        # Track B scraping
-        seen_urls = set()
-        udirs = [dp for dp in dir_pages if dp["url"] not in seen_urls and not seen_urls.add(dp["url"])]
+        seen_urls: set[str] = set()
+        udirs = [dp for dp in dir_pages
+                 if dp["url"] not in seen_urls and not seen_urls.add(dp["url"])]  # type: ignore[func-returns-value]
         if udirs:
-            print(f"\n   Track B ({len(udirs)} directory pages):")
+            print(f"\n  Track B ({len(udirs)} directory pages):")
             for dp in udirs[:8]:
                 try:
                     res = self._call("extract_companies_from_page", {"url": dp["url"]})
@@ -523,93 +600,112 @@ class CollectorAgent:
                         d = c.get("domain", "")
                         if d and d not in seen:
                             seen.add(d)
-                            c.update({"company_score": 0, "vendor_confidence": 0.3,
-                                      "is_likely_company": True, "needs_scrape": True})
+                            c.update({
+                                "company_score": 0,
+                                "vendor_confidence": 0.3,
+                                "is_likely_company": True,
+                                "needs_scrape": True,
+                            })
                             new.append(c)
                     all_cand.extend(new)
-                    print(f"   [{len(new):2d} new]  {dp['url'][:65]}")
+                    print(f"    [{len(new):2d} new] {dp['url'][:65]}")
                 except Exception as e:
-                    print(f"   [ERR]  {dp['url'][:50]} — {e}")
+                    print(f"    [ERR] {dp['url'][:50]} — {e}")
 
-        print(f"\n   Total candidates: {len(all_cand)}")
+        print(f"\n  Total candidates before filter: {len(all_cand)}")
 
-        # ═══ PHASE 3: Homepage scraping ═══
+        # ── Phase 3: Homepage scraping ───────────────────────────────────────
         needs = [c for c in all_cand if c.get("needs_scrape")]
         if needs:
-            print(f"\n🌐 Phase 3: Scraping {min(len(needs), 25)} homepages...")
+            print(f"\n  Phase 3: Scraping {min(len(needs), 25)} homepages...")
             for c in needs[:25]:
                 try:
-                    p = self._call("scrape_homepage", {"url": c["website"]})
-                    if p.get("error"): continue
-                    for k in ["company_score", "is_likely_company", "vendor_confidence",
-                              "end_user_type", "is_association", "product_keywords",
-                              "description", "industry", "headquarters_country",
-                              "founded_year", "employee_signal", "linkedin_url", "h1"]:
-                        if p.get(k) is not None: c[k] = p[k]
+                    p = self._call("scrape_homepage", {"url": c.get("website", c.get("domain", ""))})
+                    if p.get("error"):
+                        continue
+                    # Copy enrichment fields — these populate CompanyState fields
+                    for k in [
+                        "company_score", "is_likely_company", "vendor_confidence",
+                        "end_user_type", "is_association",
+                        "description",        # → CompanyState.description
+                        "industry",           # → CompanyState.industry
+                        "headquarters_country",
+                        "founded_year", "employee_signal",
+                        "linkedin_url",       # → CompanyState.linkedin_url
+                        "h1", "product_keywords",
+                    ]:
+                        if p.get(k) is not None:
+                            c[k] = p[k]
                     if p.get("name_confidence", 0) > c.get("name_confidence", 0):
-                        c["name"] = p["name"]; c["name_confidence"] = p["name_confidence"]
+                        c["name"] = p["name"]
+                        c["name_confidence"] = p["name_confidence"]
                     c["needs_scrape"] = False
-                except Exception: pass
+                except Exception:
+                    pass
 
-        # ═══ PRE-FILTER ═══
-        print(f"\n🔎 Pre-filtering ({len(all_cand)} candidates, mode={target_type})...")
-        passed, rej = _pre_filter(all_cand, target_type)
-        print(f"   ✅ {len(passed)} passed  |  ❌ {len(rej)} rejected")
-        if rej:
-            for l in rej[:15]: print(l)
-            if len(rej) > 15: print(f"   ... +{len(rej) - 15}")
+        # ── Pre-filter + dedup ───────────────────────────────────────────────
+        print(f"\n  Filtering {len(all_cand)} candidates...")
+        passed, rejected = _pre_filter(all_cand)
+        print(f"  Passed: {len(passed)}  |  Rejected: {len(rejected)}")
+        for line in rejected[:15]:
+            print(line)
+        if len(rejected) > 15:
+            print(f"  ... +{len(rejected) - 15} more rejected")
 
         if not passed:
-            print("   ⚠ No candidates passed!")
+            print("  No candidates passed filter.")
             return []
 
-        # ═══ PHASE 5: Dedup + save ═══
         final = _dedupe(passed)
-        final.sort(key=lambda x: (x.get("llm_score", 0), x.get("company_score", 0)), reverse=True)
+        final.sort(
+            key=lambda x: (x.get("llm_score", 0), x.get("company_score", 0)),
+            reverse=True,
+        )
 
-        if final:
-            # Save to database
-            if save:
-                print(f"\n💾 Saving to database ({len(final)} companies)...")
-                s = _save(final, campaign_id)
-                print(f"   {s}/{len(final)} saved")
-            
-            # Save to JSON for next agent
-            print(f"\n📄 Exporting to JSON...")
-            _save_to_json(final, "collected_companies.json")
-
-        # Report
-        print(f"\n{'='*75}")
-        print(f"  ✅ {len(final)} leads collected (target: {target_type})")
-        print(f"{'='*75}\n")
-        if final:
-            print(f"{'─'*95}")
-            print(f"  {'#':<3} {'Name':<28} {'Domain':<24} {'CS':>4} {'VC':>4} {'Country':<15} {'Industry':<18}")
-            print(f"{'─'*95}")
-            for i, c in enumerate(final, 1):
-                print(f"  {i:<3} {_norm(c['name'])[:27]:<28} {c['domain'][:23]:<24} "
-                      f"{c.get('company_score',0):>4.1f} "
-                      f"{c.get('vendor_confidence',0):>4.1f}  "
-                      f"{(c.get('headquarters_country') or '—')[:14]:<15} {(c.get('industry') or '—')[:18]}")
-            print(f"{'─'*95}\n")
+        print(f"\n  {len(final)} companies ready for Agent 2")
+        print(f"  {'#':<3} {'Name':<28} {'Domain':<24} {'Country':<15} {'Industry':<18}")
+        print(f"  {'─'*90}")
+        for i, c in enumerate(final, 1):
+            print(
+                f"  {i:<3} {_norm(c['name'])[:27]:<28} {c['domain'][:23]:<24} "
+                f"{(c.get('headquarters_country') or '—')[:14]:<15} "
+                f"{(c.get('industry') or '—')[:18]}"
+            )
+        print()
 
         return final
 
 
+# ═══════════════════════════════════════════════════════════════════════════════
+# SINGLETON (instantiated once at import)
+# ═══════════════════════════════════════════════════════════════════════════════
+
 collector_agent = CollectorAgent()
 
 
-if __name__ == "__main__":
-    # TEST 1: Vendor targeting (core banking integration for vendors)
-    print("\n" + "▓"*75)
-    print("  TEST 1: VENDOR targeting")
-    print("▓"*75)
-    collector_agent.run(
-        product="Core banking platform integration: we help core banking vendors deploy their platforms at client banks.",
-        icp={"industries": ["Core Banking Software Vendors", "Digital Banking Platform Providers"],
-             "countries": ["France", "Tunisia"], "company_sizes": ["50-500"],
-             "keywords": ["core banking platform", "digital banking solution"]},
-        save=True,
-    )
+# ═══════════════════════════════════════════════════════════════════════════════
+# LANGGRAPH NODE
+# ═══════════════════════════════════════════════════════════════════════════════
 
-  
+def agent1_node(state: dict) -> dict:
+    """
+    LangGraph-compatible node for Agent 1.
+
+    Receives the full GraphState, calls CollectorAgent.run(),
+    and returns only the keys agent1 produces.
+    LangGraph merges the returned dict into the existing state.
+    """
+    return collector_agent.run(state)
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# STANDALONE ENTRY POINT
+# ═══════════════════════════════════════════════════════════════════════════════
+
+if __name__ == "__main__":
+    result = collector_agent.run({})
+    print("\nAgent 1 result summary:")
+    print(f"  Campaigns : {result.get('total_campaigns')}")
+    print(f"  Companies : {result.get('total_companies_collected')}")
+    for c in result.get("companies", [])[:10]:
+        print(f"    - {c['name']:<30} {c['domain']:<25} {c.get('industry','')}")
