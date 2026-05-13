@@ -293,9 +293,7 @@ class MailService:
     """Exposes email-related tools for Agent 4 to bind into its tool belt."""
 
     def __init__(self):
-        print("✅ MailService v3 — Tool layer for Agent 4")
-        print("   Tools: validate_email_content, create_sequence_object, "
-              "create_email_objects, assess_email_quality, check_contact_eligible")
+        pass
 
     def get_tools(self) -> list:
         """Return all mail-service tools for agent binding."""

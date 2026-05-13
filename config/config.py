@@ -2,6 +2,24 @@ from pydantic_settings import BaseSettings
 
 class Settings(BaseSettings):
     DATABASE_URL: str
+
+    # ── JWT Auth ────────────────────────────────────────────────────────────────
+    # Generate a strong secret with: python -c "import secrets; print(secrets.token_hex(32))"
+    JWT_SECRET_KEY: str
+    JWT_ALGORITHM: str = "HS256"
+    # Token lifetime in minutes — 1440 = 24 hours
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 1440
+
+    # ── CORS ────────────────────────────────────────────────────────────────────
+    # Comma-separated list of allowed origins, e.g. "http://localhost:3000,https://myapp.com"
+    CORS_ORIGINS: str = "http://localhost:3000"
+
+    # ── Webhook auth ────────────────────────────────────────────────────────────
+    # Basic-Auth credentials Postmark must send on the inbound webhook.
+    # Leave both empty in dev to disable verification (a warning will be logged).
+    POSTMARK_WEBHOOK_USER: str = ""
+    POSTMARK_WEBHOOK_PASS: str = ""
+
     ANTHROPIC_API_KEY: str
     OPENAI_API_KEY: str
     GOOGLE_API_KEY: str

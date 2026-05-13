@@ -8,7 +8,9 @@ import uuid
 from datetime import datetime
 from typing import Optional, List
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+
+from services.security import sanitize_for_prompt, sanitize_list, LONG_FIELD_MAX_LEN
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -57,14 +59,42 @@ class CampaignBase(BaseModel):
 # ═══════════════════════════════════════════════════════════════════════════════
 
 class CampaignCreate(BaseModel):
-    """Request schema for creating a campaign"""
-    
-    industries: List[str] = Field(description="Target industries")
-    countries: List[str] = Field(description="Target countries")
-    keywords: List[str] = Field(description="Search keywords")
-    company_sizes: List[str] = Field(description="Target company sizes")
-    service: str = Field(description="Service/product name")
-    description: Optional[str] = Field(default=None, description="Optional campaign notes")
+    """
+    Request schema for creating a campaign.
+
+    All free-text fields are sanitised here (the API boundary) so that the
+    LLM-facing layers downstream never see raw, attacker-controlled input.
+    See services.security.sanitize_for_prompt for the rules applied.
+    """
+
+    industries: List[str] = Field(description="Target industries", max_length=20)
+    countries: List[str] = Field(description="Target countries", max_length=20)
+    keywords: List[str] = Field(description="Search keywords", max_length=30)
+    company_sizes: List[str] = Field(description="Target company sizes", max_length=10)
+    service: str = Field(description="Service/product name", max_length=200)
+    description: Optional[str] = Field(default=None, description="Optional campaign notes", max_length=LONG_FIELD_MAX_LEN)
+
+    @field_validator("industries", "countries", "company_sizes")
+    @classmethod
+    def _sanitize_short_list(cls, v, info):
+        return sanitize_list(v, max_items=30, max_len=100, field_name=info.field_name)
+
+    @field_validator("keywords")
+    @classmethod
+    def _sanitize_keywords(cls, v, info):
+        return sanitize_list(v, max_items=30, max_len=200, field_name="keywords")
+
+    @field_validator("service")
+    @classmethod
+    def _sanitize_service(cls, v):
+        return sanitize_for_prompt(v, max_len=200, field_name="service")
+
+    @field_validator("description")
+    @classmethod
+    def _sanitize_description(cls, v):
+        if v is None:
+            return None
+        return sanitize_for_prompt(v, max_len=LONG_FIELD_MAX_LEN, field_name="description")
 
 
 # ═══════════════════════════════════════════════════════════════════════════════

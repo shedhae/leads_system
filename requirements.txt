@@ -33,6 +33,12 @@ sqlalchemy
 psycopg2-binary
 alembic
 
+# ── Authentication ──
+PyJWT>=2.8.0          # JWT token creation and verification
+bcrypt>=3.2.2         # secure password hashing (used directly, no passlib)
+email-validator       # EmailStr validation in Pydantic schemas
+slowapi               # IP/user-based rate limiting (login brute-force protection)
+
 # ── CRM ──
 hubspot-api-client
 
