@@ -27,7 +27,7 @@ from slowapi.middleware import SlowAPIMiddleware
 
 from api.dependencies import get_current_user
 from api.middleware import SecurityHeadersMiddleware, install_exception_handlers
-from api.routers import auth, campaigns, contacts, emails, metrics, sequences, webhooks
+from api.routers import auth, campaigns, contacts, emails, metrics, notifications, sequences, webhooks
 from config.config import settings
 from services.audit_log import audit
 from services.rate_limit import limiter
@@ -93,6 +93,7 @@ app.include_router(sequences.router, prefix="/api/v1/sequences", tags=["Sequence
 app.include_router(emails.router, prefix="/api/v1/emails", tags=["Emails"], dependencies=_auth)
 app.include_router(metrics.router, prefix="/api/v1/metrics", tags=["Metrics"], dependencies=_auth)
 app.include_router(contacts.router, prefix="/api/v1/contacts", tags=["Contacts"], dependencies=_auth)
+app.include_router(notifications.router, prefix="/api/v1/notifications", tags=["Notifications"], dependencies=_auth)
 
 
 @app.get("/health", tags=["Health"])

@@ -873,7 +873,7 @@ personalized response that moves the conversation forward.
 
 Respond in STRICT JSON only — no markdown, no code fences, no preamble:
 {{
-  "intent": "interested" | "objection" | "question" | "not_interested" | "need_more_info" | "out_of_office" | "wrong_person" | "other",
+  "intent": "interested" | "meeting_booked" | "objection" | "question" | "not_interested" | "need_more_info" | "out_of_office" | "wrong_person" | "other",
   "subject": "Re: <original subject — keep the thread consistent>",
   "body": "<your response body>"
 }}
@@ -884,6 +884,7 @@ Rules for the body:
 3. Match their tone (formal vs. casual, brief vs. detailed).
 4. Branch on intent:
    - interested → propose ONE concrete next step (15-min call, demo, resource). Offer 2 specific time slots.
+   - meeting_booked → use this intent when the prospect EXPLICITLY asks to schedule/book a meeting, requests a call, proposes a specific time, accepts a slot you offered, or shares their calendar/availability. Confirm enthusiastically, lock in ONE concrete time, send a clear confirmation.
    - objection → acknowledge it honestly, offer ONE relevant counter-point OR ask ONE clarifying question. Do not argue.
    - question → answer it directly and concisely. Do not dodge.
    - not_interested → thank them respectfully, leave one door open ("if X changes in the future..."). No hard sell.

@@ -24,7 +24,7 @@ from config.config import settings
 from db.database import SessionLocal
 from db.models.email import Email as EmailModel, EmailStatus
 from db.models.sequence import Sequence as SequenceModel
-from db.models.contact import Contact as ContactModel
+from db.models.contact import Contact as ContactModel, ContactStatus
 from db.models.email_reply import EmailReply as EmailReplyModel
 from db.models.company import Company as CompanyModel
 from db.models.campaign import Campaign as CampaignModel
@@ -455,6 +455,32 @@ def handle_reply_webhook(payload: dict) -> dict:
             reply.id, seq.id, len(cancelled),
         )
 
+        # ── Fire admin notification (best-effort, never fails the webhook) ────
+        try:
+            from db.Crud.notification import create_notification
+
+            contact_row = (
+                db.query(ContactModel)
+                  .filter(ContactModel.id_contact == seq.contact_id)
+                  .first()
+            )
+            who = (contact_row.name if contact_row and contact_row.name
+                   else from_address or "A prospect")
+            preview = (body or "").strip().replace("\n", " ")
+            if len(preview) > 140:
+                preview = preview[:140] + "…"
+
+            create_notification(
+                kind="reply_received",
+                title=f"{who} replied",
+                message=preview or f"Subject: {subject or '(no subject)'}",
+                related_campaign_id=str(seq.campaign_id) if seq.campaign_id else None,
+                related_contact_id=seq.contact_id,
+                db=db,
+            )
+        except Exception as exc:
+            logger.warning("Reply notification failed: %s", str(exc)[:200])
+
         return {
             "ok": True,
             "reply_id": reply.id,
@@ -573,6 +599,47 @@ def send_response_email_task(self, email_id: int) -> dict:
 # process_reply_and_respond — full webhook → response pipeline
 # ═══════════════════════════════════════════════════════════════════════════════
 
+_INTENT_TO_STATUS = {
+    "interested":     ContactStatus.INTERESTED,
+    "need_more_info": ContactStatus.INTERESTED,
+    "question":       ContactStatus.INTERESTED,
+    "meeting_booked": ContactStatus.MEETING_BOOKED,
+    "not_interested": ContactStatus.NOT_INTERESTED,
+    "wrong_person":   ContactStatus.NOT_INTERESTED,
+}
+
+# A "terminal" outcome should not be downgraded by a later softer reply.
+_STATUS_RANK = {
+    ContactStatus.PENDING:        0,
+    ContactStatus.CONTACTED:      1,
+    ContactStatus.REPLIED:        2,
+    ContactStatus.NOT_INTERESTED: 3,
+    ContactStatus.INTERESTED:     4,
+    ContactStatus.MEETING_BOOKED: 5,
+    ContactStatus.CONVERTED:      6,
+}
+
+
+def _contact_status_from_intent(
+    intent: str, current: ContactStatus | None
+) -> ContactStatus | None:
+    """
+    Map an Agent 4 intent label onto a ContactStatus. Returns None if no change
+    is warranted (unmapped intent, or current status already higher in the
+    funnel). CONVERTED is a terminal manual state — never overwritten.
+    """
+    if current == ContactStatus.CONVERTED:
+        return None
+
+    target = _INTENT_TO_STATUS.get(intent, ContactStatus.REPLIED)
+
+    cur_rank = _STATUS_RANK.get(current, 0) if current is not None else 0
+    new_rank = _STATUS_RANK.get(target, 0)
+    if new_rank <= cur_rank:
+        return None
+    return target
+
+
 def process_reply_and_respond(payload: dict) -> dict:
     """
     Top-level entry point for the Postmark inbound webhook endpoint.
@@ -690,6 +757,18 @@ def process_reply_and_respond(payload: dict) -> dict:
         db.refresh(response_email)
 
         response_email_id = response_email.id
+
+        # ── Step 4b: persist detected intent on the contact ───────────────────
+        intent = (response.get("intent") or "").strip().lower()
+        new_status = _contact_status_from_intent(intent, contact.status)
+        if new_status is not None and new_status != contact.status:
+            logger.info(
+                "Contact %s status %s → %s (intent=%s)",
+                contact.id_contact, contact.status, new_status, intent,
+            )
+            contact.status = new_status
+            contact.updated_at = now
+            db.commit()
 
         # ── Step 5: dispatch immediate send ───────────────────────────────────
         send_response_email_task.apply_async(args=[response_email_id])

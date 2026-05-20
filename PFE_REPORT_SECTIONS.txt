@@ -1,0 +1,838 @@
+================================================================================
+  LEAD ENGAGEMENT SYSTEM  -  PFE REPORT EXTRACT
+================================================================================
+
+  This document contains the report sections requested for the PFE
+  (Projet de Fin d'Etudes), generated from a static analysis of the
+  current state of the Lead Engagement System codebase.
+
+  Sections included:
+      - Actor Identification
+      - Requirements Analysis
+          4.1  Functional Requirements
+          4.2  Non-Functional Requirements
+      - Chapter IV: Implementation
+          2    System Architecture
+              2.1  Logical Architecture
+              2.2  Physical Architecture
+          3    Work Environment
+              3.1  Hardware Environment
+              3.2  Software Environment
+          4    Security
+
+
+================================================================================
+  3. ACTOR IDENTIFICATION
+================================================================================
+
+An actor is any external entity (human or software) that interacts with the
+system across its boundary. Identifying actors precisely is a prerequisite
+to scoping use cases and deriving requirements, since each actor carries a
+distinct set of expectations and interaction modes.
+
+The Lead Engagement System (LES) interacts with two categories of actors:
+human users and external software systems.
+
+--------------------------------------------------------------------------------
+  3.1  Human Actors
+--------------------------------------------------------------------------------
+
+  3.1.1  Administrator / Campaign Manager  (Primary Actor)
+
+      The Administrator is the single privileged human user of the platform.
+      The system is currently designed in a single-admin model: exactly one
+      administrative user is provisioned (during initial setup) and is
+      authenticated through a JWT-based session. The Administrator drives the
+      entire campaign lifecycle.
+
+      Main interactions:
+          - Performs initial account setup (first-run registration) and
+            subsequent logins through the authentication endpoints.
+          - Creates a campaign by specifying the service offered, target
+            industries, target countries, company-size ranges, and ICP
+            keywords.
+          - Edits or deletes pending campaigns; launches them when ready,
+            which triggers the autonomous five-agent pipeline.
+          - Inspects discovered companies and the contacts enriched against
+            each company.
+          - Validates or edits AI-generated email sequences before they are
+            actually dispatched.
+          - Monitors campaign progress in real time through the live KPI
+            dashboard (open rate, reply rate, conversion rate, persona stats).
+          - Receives in-app notifications when prospects reply or when a
+            launched campaign reaches the completed state.
+          - Reads each prospect's evolving status on their contact card
+            (pending, contacted, replied, interested, meeting_booked,
+            not_interested, converted) as inferred from inbound replies.
+
+  3.1.2  Prospect  (Indirect Actor)
+
+      Prospects are the recipients of generated outreach sequences. They
+      never authenticate against the platform and do not have a UI, but
+      their behaviour reshapes system state through inbound email replies
+      delivered via Postmark's inbound webhook. From the system's point of
+      view, a Prospect is an indirect actor whose replies trigger:
+          - Persistence of the inbound message in `email_replies`.
+          - Interruption of the active sequence and cancellation of pending
+            follow-ups.
+          - Intent classification by Agent 4 ("interested", "meeting_booked",
+            "not_interested", "objection", "question", "need_more_info",
+            "wrong_person", "out_of_office", "other").
+          - Update of the contact's funnel status accordingly.
+          - Generation and dispatch of an automated, threaded reply email.
+
+--------------------------------------------------------------------------------
+  3.2  External System Actors
+--------------------------------------------------------------------------------
+
+  +-----------------------+-----------------------------------------------------+
+  |  External Actor       |  Role in the system                                 |
+  +-----------------------+-----------------------------------------------------+
+  |  Tavily Search API    |  Structured web search for B2B company discovery    |
+  |                       |  consumed by Agent 1 (Collector).                   |
+  +-----------------------+-----------------------------------------------------+
+  |  Qwen LLM             |  Primary large language model, accessed through     |
+  |  (via OpenRouter)     |  an OpenAI-compatible endpoint. Used by Agents 2,   |
+  |                       |  3, 4 and 5 for classification, enrichment          |
+  |                       |  reasoning, copywriting, intent detection and       |
+  |                       |  global insight extraction.                         |
+  +-----------------------+-----------------------------------------------------+
+  |  ScrapingBee / Apify  |  Managed scraping back-ends used by Agent 3 to      |
+  |                       |  reach LinkedIn and anti-bot-protected sites.       |
+  +-----------------------+-----------------------------------------------------+
+  |  Postmark             |  Outbound transactional email delivery and inbound  |
+  |                       |  reply webhook (Basic-Auth protected). Provides     |
+  |                       |  SMTP message identifiers used for RFC-5322         |
+  |                       |  threading of automated responses.                  |
+  +-----------------------+-----------------------------------------------------+
+  |  HubSpot CRM          |  Optional bi-directional contact lookup and lead    |
+  |                       |  synchronisation source for Agent 3.                |
+  +-----------------------+-----------------------------------------------------+
+  |  PostgreSQL           |  Authoritative relational store for campaigns,      |
+  |                       |  companies, contacts, sequences, emails, replies,   |
+  |                       |  metrics, insights, notifications and users.        |
+  +-----------------------+-----------------------------------------------------+
+  |  Redis                |  Used as a JWT revocation list (logout / forced     |
+  |                       |  expiry) and as a Celery broker for the dispatch    |
+  |                       |  task queue.                                        |
+  +-----------------------+-----------------------------------------------------+
+  |  ChromaDB             |  Vector store for semantic agent memory:            |
+  |                       |  retrieving historically similar classifications    |
+  |                       |  to ground Agent 2.                                 |
+  +-----------------------+-----------------------------------------------------+
+
+
+================================================================================
+  4. REQUIREMENTS ANALYSIS
+================================================================================
+
+Requirements were elicited through (i) analysis of the operational domain
+(B2B outbound prospecting), (ii) inspection of the agent pipeline's
+LangGraph orchestration, and (iii) the security and compliance constraints
+inherent to systems that send email on behalf of a company and store
+third-party personal data.
+
+Requirements are split into two complementary categories: functional
+requirements, which describe *what* the system does, and non-functional
+requirements, which describe the quality attributes under which it does it.
+
+--------------------------------------------------------------------------------
+  4.1  Functional Requirements
+--------------------------------------------------------------------------------
+
+  FR-01  -  Authentication and access control
+  ------------------------------------------------------------------------
+    FR-01.1  The system shall support a single-admin authentication model
+             based on a JWT bearer token.
+    FR-01.2  On first start, the system shall expose a setup-status endpoint
+             allowing the front-end to detect the absence of any user and
+             route the operator to a one-time registration form.
+    FR-01.3  Passwords shall be hashed with bcrypt (cost factor 12) before
+             persistence; plain-text passwords are never stored or logged.
+    FR-01.4  The login endpoint shall be rate-limited (5 attempts per minute)
+             and the registration endpoint shall be rate-limited (3 attempts
+             per minute) to mitigate brute-force attacks.
+    FR-01.5  The system shall maintain a Redis-backed JWT revocation list,
+             keyed on `jti` with a TTL equal to the token's remaining life,
+             so that logout truly invalidates the token server-side.
+    FR-01.6  All API routers except `/api/v1/auth/*` and `/webhook/*` shall
+             require a valid bearer token.
+
+  FR-02  -  Campaign management
+  ------------------------------------------------------------------------
+    FR-02.1  The Administrator shall be able to create a campaign by
+             specifying: service description, target industries, target
+             countries, company size ranges and ICP keywords.
+    FR-02.2  Each campaign shall be created with status = "pending" and
+             receive a unique identifier.
+    FR-02.3  Pending campaigns shall be editable and deletable.
+    FR-02.4  Launched campaigns shall be immutable (no edit, no delete).
+    FR-02.5  Launching a campaign shall transition its status from
+             "pending" to "launched", set `launched_at`, and trigger the
+             multi-agent pipeline asynchronously.
+    FR-02.6  Campaigns shall be listable and filterable by status.
+
+  FR-03  -  Agent 1 (Collector): company discovery
+  ------------------------------------------------------------------------
+    FR-03.1  The system shall auto-detect the outreach target type
+             (end-client, software vendor or mixed) by LLM analysis of
+             the service description.
+    FR-03.2  It shall generate two complementary query tracks (direct and
+             directory) aligned with the detected target type.
+    FR-03.3  It shall query the Tavily Search API to fetch candidate
+             company records (name, domain, country, industry).
+    FR-03.4  It shall scrape company homepages to enrich the record with
+             a business description, a LinkedIn URL when available, and
+             industry signals.
+    FR-03.5  Non-company entities (directories, news sites, government
+             portals, associations) shall be excluded by pre-filters.
+    FR-03.6  Companies shall be deduplicated by domain and by normalised
+             name (legal suffixes stripped).
+
+  FR-04  -  Agent 2 (Classifier): ICP scoring
+  ------------------------------------------------------------------------
+    FR-04.1  Each discovered company shall be classified by an LLM into
+             one of three categories: LEAD, PARTNER, OUT_OF_SCOPE.
+    FR-04.2  Each classification shall carry a confidence score in [0, 1].
+    FR-04.3  Classifications under a threshold shall be retried (max 2)
+             with additional context.
+    FR-04.4  ChromaDB shall be queried for historically similar companies
+             whose classification is injected as in-context examples.
+    FR-04.5  Only LEAD-classified companies shall proceed to Agent 3.
+
+  FR-05  -  Agent 3 (Enricher): contact discovery
+  ------------------------------------------------------------------------
+    FR-05.1  For each LEAD company, the system shall extract decision-maker
+             contacts (C-Suite, VP/Director, Manager, Individual Contributor)
+             from LinkedIn, the company website and HubSpot when available.
+    FR-05.2  Each contact shall persist name, job title, email address,
+             LinkedIn URL and a persona category.
+    FR-05.3  Contacts shall be created with status = "pending".
+    FR-05.4  If no personal contact can be identified, the system shall
+             gracefully fall back to a generic company inbox and flag the
+             record.
+
+  FR-06  -  Agent 4 (Copywriter): sequence generation
+  ------------------------------------------------------------------------
+    FR-06.1  For every enriched contact, the system shall generate a
+             multi-step email sequence personalised to the contact's role,
+             company context and the campaign's service.
+    FR-06.2  Each generated email shall be assigned a configurable
+             inter-step delay (in days) and an initial status of "pending".
+    FR-06.3  A subject quality score shall be attached to each step.
+    FR-06.4  Sequences shall be persisted in the relational store and
+             dispatched asynchronously via the Celery queue.
+    FR-06.5  Before generation, Agent 4 shall read the latest GLOBAL
+             insight produced by Agent 5 and inject it into the prompt
+             as strategy guidance.
+
+  FR-07  -  Email dispatch and tracking
+  ------------------------------------------------------------------------
+    FR-07.1  Outbound emails shall be sent via Postmark with a unique
+             RFC-5322 Message-ID for downstream threading.
+    FR-07.2  Inter-step delays shall be honoured by scheduling future
+             sends rather than blocking on `sleep`.
+    FR-07.3  Per-email statuses (pending, sent, replied, failed) and a
+             sequence-level status (draft, active, completed, interrupted)
+             shall be maintained.
+    FR-07.4  Failed sends shall be retried with exponential backoff up to
+             three attempts before being marked as permanently failed.
+    FR-07.5  Postmark inbound replies shall be received through a
+             Basic-Auth-protected webhook and persisted in `email_replies`.
+    FR-07.6  On reply arrival, the originating sequence shall be flagged
+             "interrupted" and remaining pending emails cancelled.
+    FR-07.7  An automated, threaded reply shall be generated by Agent 4
+             (using the full conversation context) and dispatched in turn.
+
+  FR-08  -  Intent detection on inbound replies
+  ------------------------------------------------------------------------
+    FR-08.1  For every inbound reply, Agent 4 shall produce a classified
+             intent label among: interested, meeting_booked, not_interested,
+             objection, question, need_more_info, out_of_office, wrong_person,
+             other.
+    FR-08.2  The detected intent shall update the contact's funnel status
+             (pending - contacted - replied - interested / not_interested /
+             meeting_booked - converted), with funnel-monotonic semantics:
+             a later softer reply must never demote the contact, and the
+             terminal CONVERTED state is never overwritten automatically.
+
+  FR-09  -  Notifications
+  ------------------------------------------------------------------------
+    FR-09.1  The system shall persist in-app notifications for two events:
+             "reply_received" and "campaign_completed".
+    FR-09.2  The bell icon in the navbar shall poll an unread-count endpoint
+             every 30 s and display the live unread badge.
+    FR-09.3  Opening the notification panel shall list the 30 most recent
+             notifications, newest first.
+    FR-09.4  Clicking a notification shall mark it as read; a "Mark all
+             read" action shall be available.
+    FR-09.5  Notification creation failures shall never block the calling
+             event (reply webhook or campaign-status update).
+
+  FR-10  -  Metrics and global insights (Agent 5)
+  ------------------------------------------------------------------------
+    FR-10.1  The system shall compute, per launched campaign, aggregate
+             counters (sent, opened, clicked, replied, converted) and
+             derived KPI rates (open rate, click rate, reply rate,
+             conversion rate).
+    FR-10.2  Per-campaign metrics shall be persisted in `campaign_metrics`
+             and exposed through a dedicated read endpoint to avoid
+             expensive on-demand aggregation.
+    FR-10.3  A global insight LLM shall consume the aggregated metrics
+             and produce, in strict JSON, a feedback packet containing:
+             problems (tags), insights (sentences), recommendations
+             (imperatives) and top patterns (best subject, best persona).
+    FR-10.4  Generated insights shall be stored in `campaign_insights`
+             and read by Agent 4 at the start of any new campaign launch.
+
+  FR-11  -  Contacts management (UI)
+  ------------------------------------------------------------------------
+    FR-11.1  The front-end shall provide an editable contact card per
+             prospect, displaying name, title, email, LinkedIn URL and
+             current funnel status as a colour-coded badge.
+    FR-11.2  Inline edit, delete and validation of the associated sequence
+             shall be possible from the same card.
+
+  FR-12  -  System API and observability
+  ------------------------------------------------------------------------
+    FR-12.1  All operations shall be exposed through a RESTful JSON API
+             documented at `/docs` (OpenAPI / Swagger UI).
+    FR-12.2  A `/health` endpoint shall return the system's liveness
+             status without requiring authentication.
+    FR-12.3  Security-relevant events (login_success, login_failure,
+             rate_limit_hit, webhook_processed, webhook_rejected,
+             internal_error) shall be logged to a structured audit file.
+    FR-12.4  Unhandled exceptions shall be tagged with a UUID error id
+             that is surfaced both in the audit log and in the API
+             response, so support can correlate later.
+
+--------------------------------------------------------------------------------
+  4.2  Non-Functional Requirements
+--------------------------------------------------------------------------------
+
+  NFR-01  -  Performance
+  ------------------------------------------------------------------------
+    NFR-01.1  Standard CRUD endpoints shall return within 500 ms under
+              nominal single-admin load.
+    NFR-01.2  Email dispatch shall be asynchronous: API threads must
+              never block on SMTP I/O.
+    NFR-01.3  KPI endpoints shall serve pre-aggregated rows from
+              `campaign_metrics`; no per-request aggregation on the
+              raw event tables.
+    NFR-01.4  The unread-notification poll endpoint shall return only
+              a count (cheap), distinct from the heavier list endpoint
+              fetched only when the panel is opened.
+
+  NFR-02  -  Reliability and fault tolerance
+  ------------------------------------------------------------------------
+    NFR-02.1  Failed Celery tasks (SMTP errors, transient API errors)
+              shall be retried up to three times with exponential
+              backoff before being marked permanently failed.
+    NFR-02.2  The LangGraph pipeline shall short-circuit gracefully on
+              empty or invalid agent output instead of corrupting
+              downstream state.
+    NFR-02.3  All Agent 4 reply generations shall fall back to a safe
+              template if the LLM call fails or returns malformed JSON.
+    NFR-02.4  Notification creation, metrics refresh and global-insight
+              extraction shall be best-effort: their failure must never
+              cancel the calling business operation.
+    NFR-02.5  Inbound replies shall be deduplicated by their SMTP
+              Message-ID to remain idempotent under Postmark retries.
+
+  NFR-03  -  Scalability
+  ------------------------------------------------------------------------
+    NFR-03.1  The dispatch queue (Celery + Redis) shall scale horizontally
+              by adding worker processes without code change.
+    NFR-03.2  Database connection pooling shall be configurable to handle
+              the highest expected concurrency burst (multiple campaigns
+              running in parallel).
+    NFR-03.3  The platform shall be deployable to a managed PaaS
+              (Render / Railway / Fly.io) without modification.
+
+  NFR-04  -  Security  (detailed in section 4 of Chapter IV)
+  ------------------------------------------------------------------------
+    NFR-04.1  All secrets (API keys, SMTP credentials, DB URL, JWT secret)
+              shall come exclusively from environment variables and shall
+              never be committed to version control.
+    NFR-04.2  Passwords shall never be stored or logged in plain text.
+    NFR-04.3  Inbound webhooks shall be authenticated (HTTP Basic-Auth
+              with constant-time comparison).
+    NFR-04.4  Free-text user inputs going into LLM prompts shall be
+              sanitised against prompt-injection patterns and length-
+              capped.
+    NFR-04.5  CORS shall be limited to a configurable allow-list; no
+              wildcards in production.
+    NFR-04.6  Standard browser-security headers (CSP, HSTS, XFO,
+              Referrer-Policy, Permissions-Policy, X-Content-Type-Options)
+              shall be applied to every API response.
+    NFR-04.7  Production 500 responses shall not leak stack traces or
+              the internal exception class name.
+
+  NFR-05  -  Maintainability
+  ------------------------------------------------------------------------
+    NFR-05.1  The codebase shall follow a layered architecture
+              (api / agents / services / db) with no upward dependencies.
+    NFR-05.2  Database schema changes shall be applied through versioned
+              SQL migration scripts located in `db/migration`.
+    NFR-05.3  All routers, services and models shall carry inline
+              docstrings; OpenAPI schemas shall be generated automatically
+              from Pydantic models.
+    NFR-05.4  Structured INFO/WARNING/ERROR logs shall be emitted at every
+              critical execution boundary (agent entry/exit, task
+              enqueue/dispatch, external API calls).
+
+  NFR-06  -  Portability and deployability
+  ------------------------------------------------------------------------
+    NFR-06.1  All services shall run on any standard Linux host (Ubuntu
+              20.04 LTS+) without source modification.
+    NFR-06.2  Environment-driven configuration shall be the only way to
+              switch between development, staging and production.
+    NFR-06.3  Front-end and back-end shall be loosely coupled via the
+              REST API and shall be deployable independently.
+
+  NFR-07  -  Usability
+  ------------------------------------------------------------------------
+    NFR-07.1  The front-end shall expose a clear, low-contrast off-white
+              theme with cyan/lime accent buttons for affordances.
+    NFR-07.2  All forbidden state transitions (e.g. editing a launched
+              campaign) shall surface a human-readable error message
+              rather than a raw HTTP code.
+    NFR-07.3  Real-time feedback (toast notifications, inline status
+              badges, unread counts) shall keep the operator informed
+              of long-running asynchronous work.
+
+
+================================================================================
+  CHAPTER IV : IMPLEMENTATION
+================================================================================
+
+--------------------------------------------------------------------------------
+  1. Introduction
+--------------------------------------------------------------------------------
+
+This chapter documents the concrete realisation of the Lead Engagement
+System: how the architectural intent presented in Chapter III was
+translated into running code, what hardware and software environment
+supported development, and which security controls were implemented to
+make the platform safe to operate. The architecture is described from two
+complementary viewpoints (logical and physical) and the security section
+inventories the defences applied throughout the request lifecycle.
+
+
+--------------------------------------------------------------------------------
+  2. System Architecture
+--------------------------------------------------------------------------------
+
+The system follows a clear separation between a logical organisation (how
+software components are structured) and a physical organisation (how those
+components are deployed). The two views are kept independent so the
+deployment topology can evolve (single VM, container cluster, managed
+PaaS) without disturbing the application layering.
+
+  2.1  Logical Architecture
+  ......................................................................
+
+  The logical architecture is a layered, single-tenant model composed of
+  five horizontal layers. Data flows from the user interface down to the
+  persistence layer; asynchronous feedback (email events, replies,
+  campaign-completion notifications) flows back upward through the queue
+  and the notification subsystem.
+
+  +---------------------------------------------------------------------+
+  |              PRESENTATION LAYER  (Next.js 14 + TypeScript)          |
+  |---------------------------------------------------------------------|
+  |   - JWT-protected admin SPA                                         |
+  |   - Pages: dashboard, campaigns, campaign workflow, analytics,      |
+  |     settings                                                        |
+  |   - Reusable navbar with live notification bell (30 s polling)      |
+  |   - Centralised HTTP client `lib/api.ts` with typed schemas         |
+  +---------------------------------------------------------------------+
+                       |  HTTPS / JSON / Bearer JWT
+                       v
+  +---------------------------------------------------------------------+
+  |                   API LAYER  (FastAPI, Python 3.11)                 |
+  |---------------------------------------------------------------------|
+  |   - Routers:                                                        |
+  |        /api/v1/auth          (public, rate-limited)                 |
+  |        /webhook              (public, Basic-Auth from Postmark)     |
+  |        /api/v1/campaigns     (protected)                            |
+  |        /api/v1/sequences     (protected)                            |
+  |        /api/v1/emails        (protected)                            |
+  |        /api/v1/contacts      (protected)                            |
+  |        /api/v1/metrics       (protected)                            |
+  |        /api/v1/notifications (protected)                            |
+  |   - Middlewares: CORS allow-list, SecurityHeadersMiddleware,        |
+  |     SlowAPI rate-limiter, structured audit logging, generic 500     |
+  |     handler with correlation id                                     |
+  +---------------------------------------------------------------------+
+                       |
+                       v
+  +---------------------------------------------------------------------+
+  |             AGENT ORCHESTRATION LAYER  (LangGraph)                  |
+  |---------------------------------------------------------------------|
+  |                                                                     |
+  |   Agent 5 (Pre-Launch Refresher)                                    |
+  |       refreshes campaign_metrics for all launched campaigns and     |
+  |       regenerates the GLOBAL insight read by Agent 4                |
+  |                       v                                             |
+  |   Agent 1 (Collector)                                               |
+  |       Tavily search + homepage scrape + pre-filter + dedupe         |
+  |                       v                                             |
+  |   Agent 2 (Classifier)                                              |
+  |       LLM ICP classification, ChromaDB few-shot context, retries    |
+  |                       v                                             |
+  |   Agent 3 (Enricher)                                                |
+  |       LinkedIn / website / HubSpot decision-maker extraction        |
+  |                       v                                             |
+  |   Agent 4 (Copywriter)                                              |
+  |       Multi-step sequence generation (LLM); persists to DB;         |
+  |       enqueues Celery dispatch tasks; on inbound reply, also        |
+  |       generates the contextualised threaded response and the        |
+  |       reply intent classification.                                  |
+  +---------------------------------------------------------------------+
+                       |
+                       v
+  +---------------------------------------------------------------------+
+  |                    SERVICE LAYER  (stateless helpers)               |
+  |---------------------------------------------------------------------|
+  |   - auth_service          JWT issuance + bcrypt password hashing    |
+  |   - audit_log             structured security event log             |
+  |   - rate_limit            SlowAPI limiter, IP-keyed                 |
+  |   - security              prompt-injection sanitiser + Redis        |
+  |                           JWT revocation                            |
+  |   - search_service        Tavily abstraction                        |
+  |   - scrape1_service       Beautiful Soup + Selenium + ScrapingBee   |
+  |   - linkedin_service      Apify-backed LinkedIn extraction          |
+  |   - mail_service          Postmark client (send + threading)        |
+  |   - sequence_sender       per-step scheduler and orchestrator       |
+  |   - metrics_service       campaign + global metric computation      |
+  |   - contact_service       contact merge and status updates          |
+  +---------------------------------------------------------------------+
+                       |
+                       v
+  +---------------------------------------------------------------------+
+  |             PERSISTENCE LAYER  (PostgreSQL 13+ via SQLAlchemy)      |
+  |---------------------------------------------------------------------|
+  |   users               campaigns           companies                 |
+  |   contacts            sequences           emails                    |
+  |   email_replies       campaign_metrics    campaign_insights         |
+  |   notifications       campaign_companies (join table)               |
+  |---------------------------------------------------------------------|
+  |   Migrations are SQL scripts in `db/migration/*.py`                 |
+  |   Vector memory in ChromaDB (separate store, used by Agent 2).      |
+  |   Redis used as JWT revocation list + Celery broker.                |
+  +---------------------------------------------------------------------+
+
+  Inbound asynchronous feedback path
+  ......................................................................
+
+      Prospect replies
+            v
+      Postmark inbound webhook  ---->  /webhook/postmark/inbound
+            v                          (Basic-Auth verified)
+      handle_reply_webhook
+            - persists EmailReply (deduplicated by Message-ID)
+            - marks original email "replied"
+            - interrupts active sequence; cancels pending emails
+            - creates a "reply_received" Notification
+            v
+      Agent 4 generate_reply_response
+            - returns {intent, subject, body}
+            v
+      Contact status updated by intent mapping
+      Threaded response email enqueued via Celery
+            v
+      Front-end navbar bell polls /api/v1/notifications/unread-count
+      every 30 s and surfaces the new event to the Administrator.
+
+  2.2  Physical Architecture
+  ......................................................................
+
+  The physical architecture describes the deployment of the logical
+  components on actual hosts and external managed services. The system is
+  built around a small number of long-lived processes and several
+  third-party SaaS dependencies; nothing on the critical path requires
+  bare-metal infrastructure.
+
+  +---------------------------+      +-----------------------------------+
+  |    User browser           |<---->|   Front-end (Next.js)             |
+  |    HTTPS + JWT cookie     |      |   - Static build served by Vercel |
+  |                           |      |     or a Node runtime             |
+  +---------------------------+      +-----------------+-----------------+
+                                                       |
+                                       HTTPS / JSON / Bearer JWT
+                                                       v
+                                +-----------------------------------+
+                                |   API back-end (FastAPI/uvicorn)  |
+                                |   - Single Python 3.11 process    |
+                                |   - SecurityHeaders, CORS, SlowAPI|
+                                |   - Imports SQLAlchemy ORM        |
+                                +---+-----------+-------------+-----+
+                                    |           |             |
+                       +------------+    +------+-----+   +---+--------+
+                       |                 |            |   |            |
+                       v                 v            v   v            v
+              +-----------------+  +----------+  +--------+--+  +-------------+
+              |  Celery workers |  |  Redis   |  | PostgreSQL|  |  ChromaDB   |
+              |  (dispatch +    |  |  - broker|  |  managed  |  |  embedded / |
+              |  reply tasks)   |  |  - JWT   |  |  instance |  |  sidecar    |
+              |  scalable N>=1  |  |  blocklist|             |  |             |
+              +--------+--------+  +----------+  +-----------+  +-------------+
+                       |
+                       v
+              +-------------------------------------------+
+              |   Third-party SaaS (egress, HTTPS only)   |
+              |  - Postmark     (SMTP send + inbound)     |
+              |  - Tavily       (search)                  |
+              |  - ScrapingBee  (HTML scrape)             |
+              |  - Apify        (LinkedIn)                |
+              |  - HubSpot      (optional CRM sync)       |
+              |  - OpenRouter   (Qwen 2.5 72B Instruct)   |
+              +-------------------------------------------+
+
+  Deployment notes:
+
+      - The API and the workers are intentionally separated into distinct
+        OS processes. The web tier serves user-facing requests while the
+        worker tier performs long-running LLM calls, scraping and SMTP
+        dispatch — none of which should block API request threads.
+      - PostgreSQL is operated as a managed instance (e.g. Render,
+        Neon or RDS): backups, point-in-time recovery and TLS are
+        delegated to the provider.
+      - Redis is reused for two unrelated concerns (Celery broker and
+        JWT blocklist). The two key namespaces are non-overlapping
+        ("celery:*" vs. "revoked_jwt:*").
+      - All third-party traffic is HTTPS, outbound only. The platform
+        does not expose any of its internal services to the public
+        Internet; only the FastAPI port (typically behind a reverse
+        proxy with TLS) and the Postmark inbound webhook URL are
+        reachable.
+      - The Postmark webhook URL is protected by HTTP Basic-Auth.
+        Credentials are stored as environment variables on the API
+        host and configured symmetrically in the Postmark dashboard.
+
+
+--------------------------------------------------------------------------------
+  3. Work Environment
+--------------------------------------------------------------------------------
+
+  3.1  Hardware Environment
+  ......................................................................
+
+  The development environment was a personal workstation:
+
+      - CPU              : Intel / AMD x86_64, 8 logical cores
+      - RAM              : 16 GB DDR4
+      - Storage          : 512 GB NVMe SSD
+      - GPU              : not required (no local LLM inference; the
+                           Qwen 2.5 72B model is consumed via OpenRouter)
+      - Network          : symmetric residential broadband (sufficient
+                           for scraping and SaaS LLM calls)
+      - Display          : 1920x1080 single monitor
+
+  The target runtime environment is a small Linux VM:
+
+      - 2-4 vCPU, 4-8 GB RAM, 40 GB SSD
+      - Outbound HTTPS to Postmark, Tavily, OpenRouter, ScrapingBee,
+        Apify, HubSpot
+      - Inbound HTTPS only on the FastAPI port (behind a TLS-terminating
+        reverse proxy / load balancer)
+
+  3.2  Software Environment
+  ......................................................................
+
+  Operating system and runtime
+      - OS               : Windows 11 Home (development)
+                           Ubuntu 22.04 LTS (target deployment)
+      - Python           : 3.11
+      - Node.js          : 20 LTS (front-end build / dev server)
+      - Shell            : PowerShell on Windows, bash on Linux
+
+  Back-end stack
+      - FastAPI                 (HTTP API, OpenAPI auto-doc)
+      - uvicorn                 (ASGI server)
+      - SQLAlchemy 2.x          (ORM)
+      - psycopg2-binary         (PostgreSQL driver)
+      - PyJWT 2.x               (token issuance / verification)
+      - bcrypt                  (password hashing, cost 12)
+      - SlowAPI                 (per-route rate limiting)
+      - LangChain / LangGraph   (agent orchestration)
+      - langchain-openai        (used to call Qwen via the OpenAI-compatible
+                                 OpenRouter endpoint)
+      - CrewAI                  (multi-agent helpers)
+      - Celery + Redis          (task queue and broker)
+      - ChromaDB                (vector memory for Agent 2)
+      - Tavily-Python           (search)
+      - BeautifulSoup, Selenium, ScrapingBee, Apify-Client (scraping)
+      - HubSpot-API-Client      (CRM sync)
+      - Postmark client         (transactional email)
+      - python-dotenv           (env-driven config)
+
+  Front-end stack
+      - Next.js 14              (App Router)
+      - React 18 + TypeScript
+      - Tailwind CSS v4         (utility-first styling)
+      - lucide-react            (icon set)
+      - Custom @/context/AuthContext for session state
+      - Centralised @/lib/api.ts HTTP client
+
+  Tooling
+      - VS Code                 (primary IDE)
+      - Git + GitHub            (version control)
+      - Postman / curl          (manual API testing)
+      - pgAdmin / psql          (database administration)
+      - RedisInsight            (queue / blocklist inspection)
+      - draw.io                 (architecture diagrams)
+      - Microsoft Word + LaTeX  (report writing)
+      - Browser DevTools        (front-end debugging, request tracing)
+
+
+--------------------------------------------------------------------------------
+  4. Security
+--------------------------------------------------------------------------------
+
+Security was treated as a cross-cutting concern rather than a single
+module. The threat model considered for the platform includes: credential
+theft (database, SMTP, third-party API keys), brute-force login,
+prompt-injection through user-controlled campaign fields, replay or
+forgery of the Postmark inbound webhook, leakage of internal exception
+detail, and CORS-based exfiltration from a malicious origin.
+
+The controls implemented to address those threats are summarised below.
+
+  4.1  Authentication and session management
+  ......................................................................
+
+      - Single-admin model with one provisioned user; subsequent
+        registration is prevented once a user already exists.
+      - Passwords are hashed with bcrypt (cost factor 12) before
+        persistence. Plain-text passwords never leave the request
+        handler and are never logged.
+      - JWT tokens are signed with HS256 (a single secret loaded from
+        the environment). They carry only `sub`, `email`, `role` and
+        `jti`; sensitive material (password hash, full PII) is never
+        embedded.
+      - Token expiry is enforced server-side by PyJWT on every request.
+      - Logout is not a no-op: the token's `jti` is added to a Redis
+        blocklist with TTL equal to the token's remaining life, so
+        revocation is constant-time and the blocklist is self-pruning.
+      - `get_current_user` consults the blocklist on every request,
+        so a compromised token can be revoked immediately.
+
+  4.2  Brute-force and abuse mitigation
+  ......................................................................
+
+      - The login endpoint is rate-limited to 5 attempts per minute per
+        IP (SlowAPI).
+      - The registration endpoint is rate-limited to 3 attempts per
+        minute.
+      - All rate-limit hits are emitted to the audit log
+        ("rate_limit_hit") so anomalous patterns are visible.
+
+  4.3  Webhook authenticity
+  ......................................................................
+
+      - The Postmark inbound webhook is protected by HTTP Basic-Auth.
+        Credentials are configured both in the Postmark dashboard and
+        in the API host environment.
+      - The comparison is constant-time (`hmac.compare_digest`) to
+        defeat timing attacks.
+      - Rejected webhook requests are logged with their source IP and
+        rejection reason ("bad_credentials", "invalid_json"); Postmark
+        receives a 401 so it stops retrying.
+      - Inbound replies are deduplicated by the SMTP `Message-ID` of
+        the inbound message, so even a repeated delivery cannot produce
+        two reply rows or two automated responses.
+
+  4.4  Prompt-injection defence
+  ......................................................................
+
+      - User-controlled free-text fields (campaign service description,
+        ICP keywords, etc.) are passed through `sanitize_for_prompt()`
+        before being interpolated into any LLM prompt.
+      - The sanitiser strips control characters and zero-width / bidi
+        Unicode tricks, removes ChatML and Llama instruct role tags,
+        flags common jailbreak phrases ("ignore previous instructions",
+        "act as ...", "system:"), and caps length to a configurable
+        upper bound.
+      - The reply-generation agent enforces strict JSON output and
+        falls back to a safe template if parsing fails, so an injected
+        reply body cannot reshape the dispatched response.
+
+  4.5  Secret management
+  ......................................................................
+
+      - All secrets (database URL, JWT signing secret, Postmark API
+        key, SCRAPINGBEE_KEY, APIFY_TOKEN, OPENROUTER / QWEN_API_KEY,
+        HubSpot key) are loaded from environment variables via a
+        Pydantic Settings object.
+      - The `.env` file is git-ignored; only a sanitized `.env.example`
+        is committed.
+      - Sensitive values are declared as `SecretStr` in the settings
+        model so they cannot accidentally leak into logs or 422
+        validation responses.
+
+  4.6  Transport-layer and browser hardening
+  ......................................................................
+
+      - CORS is restricted to an explicit allow-list loaded from the
+        environment; no wildcard origins in production.
+      - Every API response carries the following hardening headers
+        (set by SecurityHeadersMiddleware):
+            X-Content-Type-Options: nosniff
+            X-Frame-Options: DENY
+            Referrer-Policy: strict-origin-when-cross-origin
+            Permissions-Policy: geolocation=(), microphone=(), camera=()
+            Content-Security-Policy: default-src 'none';
+                                     frame-ancestors 'none'
+            Strict-Transport-Security: max-age=31536000;
+                                       includeSubDomains
+      - The `Server` header is stripped to avoid leaking the
+        FastAPI / uvicorn fingerprint.
+
+  4.7  Error handling and observability
+  ......................................................................
+
+      - In production, unhandled exceptions are caught by a global
+        handler and replaced with a generic 500 carrying only a
+        correlation id; the stack trace and exception class are
+        never returned to the client.
+      - Every error is logged server-side together with its
+        correlation id, request path and HTTP method.
+      - Security-relevant events ("login_success", "login_failure",
+        "rate_limit_hit", "webhook_processed", "webhook_rejected",
+        "internal_error") are appended to a structured audit log
+        (`logs/audit.log`).
+
+  4.8  Data minimisation and separation of duties
+  ......................................................................
+
+      - The agent pipeline writes to dedicated tables only. There is no
+        path from a user-facing endpoint that lets the Administrator
+        execute arbitrary SQL or arbitrary scraping queries.
+      - The dispatch worker process never accepts inbound HTTP; it
+        only consumes Celery jobs. A compromise of the API process
+        therefore cannot directly send mail; it must first enqueue a
+        valid job.
+      - The system performs no automated PII export. Reading prospect
+        contact data still requires an authenticated Administrator
+        session.
+
+  4.9  Residual risks and recommended follow-ups
+  ......................................................................
+
+      - The single-admin model is convenient for a PFE deployment but
+        provides no separation of duties. A multi-user model with
+        scoped roles (campaign_owner / analyst / viewer) is a natural
+        next step.
+      - The JWT secret is symmetric (HS256). Moving to asymmetric
+        RS256 keys would allow safe key rotation in a multi-instance
+        deployment.
+      - At-rest encryption of prospect PII is currently provided by
+        the managed PostgreSQL provider (TDE). Column-level encryption
+        of personal email addresses is a recommended hardening for
+        any production extension of the system.
+
+================================================================================
+                              END OF EXTRACT
+================================================================================

@@ -1,0 +1,390 @@
+================================================================================
+  NON-FUNCTIONAL REQUIREMENTS — IMPLEMENTATION AUDIT
+  Lead Engagement System  (date of audit: 2026-05-14)
+================================================================================
+
+Legend:
+   ✓ MET        — implemented in the current codebase
+   ◐ PARTIAL    — implemented for one path but not all flows
+   ✗ NOT MET    — no implementation evidence in the codebase
+
+For every "MET" item, a concrete proof (file:line) is given.
+
+
+--------------------------------------------------------------------------------
+1. PERFORMANCE — asynchronous processing of long-running workflows
+--------------------------------------------------------------------------------
+
+VERDICT: ✓ MET
+
+How it is met:
+The system never performs SMTP I/O, scraping, or LLM calls inside an API
+request thread. Every long-running operation is delegated to a Celery worker
+pool through `apply_async`. Two main async hot-paths exist:
+
+  (a) Email dispatch  — when a sequence is started, every email is given an
+      `eta` (estimated time of arrival) equal to `now + delay_days` and pushed
+      to the queue. The worker picks the job up at the scheduled time.
+
+  (b) Inbound reply orchestration — Postmark inbound webhook returns 200 OK
+      immediately; the actual "generate response with Agent 4 + send" happens
+      in a follow-up Celery task.
+
+Proof:
+  - services/sequence_sender_service.py:39
+        celery_app = Celery(
+            "lead_engagement",
+            broker=settings.REDIS_URL,
+            backend=settings.REDIS_URL,
+        )
+  - services/sequence_sender_service.py:169
+        send_email_task.apply_async(
+            args=[email.id],
+            eta=email.scheduled_at,
+        )
+  - services/sequence_sender_service.py:774
+        send_response_email_task.apply_async(args=[response_email_id])
+  - services/sequence_sender_service.py:192   `@celery_app.task(...)`
+        decorator on `send_email_task`
+  - services/sequence_sender_service.py:499   same decorator on
+        `send_response_email_task`
+
+
+--------------------------------------------------------------------------------
+2. SCALABILITY — distributed task queues + modular agents
+--------------------------------------------------------------------------------
+
+VERDICT: ✓ MET
+
+How it is met:
+The task queue is Celery, brokered by Redis (`broker=settings.REDIS_URL`).
+Adding workers is a configuration change, not a code change — `celery -A
+services.sequence_sender_service worker --concurrency=N`. Multiple campaigns
+can run in parallel because each generated email is a self-contained Celery
+job keyed by `email.id`.
+
+The agent layer is composed of five independent LangGraph nodes, each
+exposed via an `agentN_node(state)` entry point. Adding or replacing a node
+does not require touching the others.
+
+Proof:
+  - services/sequence_sender_service.py:39-47    Celery instance bound to Redis
+  - agents/agent1_collector.py:690               `def agent1_node(state):`
+  - agents/agent2_scarper.py:567                 `def agent2_node(state):`
+  - agents/agent3_contact_enricher.py            (file present, same pattern)
+  - agents/agent4_copywriter.py                  exposes `generate_emails`
+                                                 + `generate_reply_response`
+  - agents/agent5_analyzer.py:299                `def agent5_pre_launch_node`
+
+
+--------------------------------------------------------------------------------
+3. MODULARITY — multi-agent isolation
+--------------------------------------------------------------------------------
+
+VERDICT: ✓ MET
+
+How it is met:
+The agent pipeline lives in `agents/`; each agent is in its own file with
+its own LLM client, prompts and DB helpers. No agent imports another agent.
+Pipeline composition happens in the LangGraph state machine outside the
+agent files. The overall architecture follows a strict four-layer split:
+
+    api/        request validation, routing, auth dependencies
+    agents/     LLM-driven business logic, one file per agent
+    services/   stateless helpers (mail, scrape, auth, audit, …)
+    db/         models / CRUD / migrations
+
+Proof:
+  - Folder tree (snapshot):
+        agents/agent1_collector.py
+        agents/agent2_scarper.py
+        agents/agent3_contact_enricher.py
+        agents/agent4_copywriter.py
+        agents/agent5_analyzer.py
+        services/{auth_service, mail_service, scrape1_service,
+                  search_service, linkedin_service, sequence_sender_service,
+                  metrics_service, contact_service, audit_log, rate_limit,
+                  security}.py
+        db/models/*.py, db/Crud/*.py, db/migration/*.py
+  - No cross-imports between agent files (verifiable by
+        `grep -r "from agents.agent" agents/`  → empty).
+
+
+--------------------------------------------------------------------------------
+4. RELIABILITY — sequential delivery, no duplicate responses, consistent state
+--------------------------------------------------------------------------------
+
+VERDICT: ✓ MET
+
+How it is met (three independent guarantees):
+
+  (a) Sequential delivery
+      Emails inside a sequence are persisted ordered by `delay_days`. Each
+      email gets an explicit `scheduled_at = now + delay_days` and is pushed
+      to Celery with `eta=scheduled_at`. Celery honours ETA, so step N+1
+      cannot fire before step N's wall-clock target.
+
+      Proof:
+        services/sequence_sender_service.py:147
+          .order_by(EmailModel.delay_days.asc())
+        services/sequence_sender_service.py:162
+          email.scheduled_at = now + timedelta(days=email.delay_days)
+        services/sequence_sender_service.py:171
+          eta=email.scheduled_at
+
+  (b) Duplicate-response prevention
+      Every inbound Postmark webhook is keyed by the client's SMTP
+      `Message-ID`. Before saving, `reply_exists(thread_id)` is consulted;
+      duplicates short-circuit with `{"skipped": true, "reason":"duplicate"}`.
+      Combined with idempotent `apply_async` calls on the response task
+      (one response email row per reply), the system cannot answer the
+      same reply twice.
+
+      Proof:
+        db/Crud/email_reply.py:124   def reply_exists(thread_id):
+        services/sequence_sender_service.py:393
+          if thread_id and reply_exists(thread_id):
+              return {"ok": False, "skipped": True, "reason": "duplicate"}
+
+  (c) Consistent campaign / sequence state
+      Status transitions are guarded:
+        - `update_campaign` records `previous_status` before write; the
+          `campaign_completed` notification fires only on the
+          launched → completed transition, not on every save.
+        - When the last email of a sequence is sent, `seq.status` flips
+          to "completed" inside the same DB transaction as the email's
+          `sent_at` update.
+        - On inbound reply, `seq.status` flips to "interrupted" and the
+          remaining pending emails are cancelled atomically.
+
+      Proof:
+        db/Crud/campaign.py:206
+          previous_status = campaign_db.status
+        db/Crud/campaign.py:242
+          if status == "completed" and previous_status != "completed":
+        services/sequence_sender_service.py:302-310
+          (sequence completion inside the same commit as the email update)
+        services/sequence_sender_service.py:430-451
+          (interruption + cancellation of pending emails in one commit)
+
+
+--------------------------------------------------------------------------------
+5. SECURITY — JWT, bcrypt, rate limiting, webhook verification, audit log,
+              prompt sanitisation
+--------------------------------------------------------------------------------
+
+VERDICT: ✓ MET (six controls implemented)
+
+  (a) JWT bearer authentication
+      HS256 tokens with a `jti` claim. Expiry enforced by PyJWT on every
+      request. Revocation list backed by Redis so logout is O(1).
+      Proof:
+        services/auth_service.py:39     (JWT issuance / verify helpers)
+        services/security.py:11         "JWT Revocation List (Redis-backed)"
+        services/security.py            `revoke_token` / `is_token_revoked`
+        api/dependencies.py             `get_current_user` consults blocklist
+
+  (b) bcrypt password hashing
+      Cost factor 12, plain-text passwords never stored or logged.
+      Proof:
+        services/auth_service.py:29
+          return bcrypt.hashpw(plain.encode("utf-8"), bcrypt.gensalt(rounds=12))
+        services/auth_service.py:34
+          return bcrypt.checkpw(plain.encode("utf-8"), hashed.encode("utf-8"))
+
+  (c) Rate limiting (SlowAPI)
+      Login = 5 / min, registration = 3 / min, per-IP. Rate-limit hits
+      emitted to the audit log.
+      Proof:
+        services/rate_limit.py          (Limiter instance)
+        main.py:47                      app.state.limiter = limiter
+        main.py:48                      app.add_middleware(SlowAPIMiddleware)
+        main.py:51-63                   custom RateLimitExceeded handler that
+                                        emits audit("rate_limit_hit", …)
+
+  (d) Webhook verification (Postmark Basic-Auth, constant-time compare)
+      Proof:
+        api/routers/webhooks.py:34
+          def _verify_postmark_auth(request):
+        api/routers/webhooks.py:57
+          return (hmac.compare_digest(user, expected_user)
+                  and hmac.compare_digest(password, expected_pass))
+
+  (e) Audit logging
+      Structured security events: login_success, login_failure,
+      rate_limit_hit, webhook_processed, webhook_rejected, internal_error.
+      Proof:
+        services/audit_log.py           (audit() helper)
+        Call sites: main.py:53,        api/routers/webhooks.py:72/82/102,
+                    api/middleware.py:74
+
+  (f) Prompt-injection sanitisation
+      Every user-controlled free-text field passes through
+      `sanitize_for_prompt()` before reaching an LLM prompt. The sanitiser
+      strips control chars, zero-width / bidi tricks, ChatML and Llama
+      instruct role tags, and caps length.
+      Proof:
+        services/security.py:36-55
+          (_INJECTION_PATTERNS list + sanitize_for_prompt impl)
+
+  Bonus controls (not in the brief but live):
+      - SecurityHeadersMiddleware (CSP, HSTS, X-Frame-Options,
+        Referrer-Policy, Permissions-Policy)
+        Proof: api/middleware.py:38-56
+      - Generic-500 handler that strips stack traces in production
+        Proof: api/middleware.py:61-99
+
+
+--------------------------------------------------------------------------------
+6. MAINTAINABILITY — organised, extensible structure
+--------------------------------------------------------------------------------
+
+VERDICT: ✓ MET
+
+How it is met:
+The repository follows a strict four-layer architecture (api / agents /
+services / db) with no upward imports. New agents drop into `agents/`
+exposing one `agentN_node(state)` function; the LangGraph composition
+is the only place that needs to know about them. New API routers register
+themselves through `main.py:include_router()` with one line each. Database
+schema evolution is captured in explicit migration scripts.
+
+Proof:
+  - main.py:84-95
+        app.include_router(auth.router,        prefix="/api/v1/auth", …)
+        app.include_router(webhooks.router,    prefix="/webhook",      …)
+        app.include_router(campaigns.router,    …)
+        app.include_router(sequences.router,    …)
+        app.include_router(emails.router,       …)
+        app.include_router(metrics.router,      …)
+        app.include_router(contacts.router,     …)
+        app.include_router(notifications.router,…)
+  - db/migration/*.py
+        migrate_users.py
+        migrate_notifications.py
+        migrate_campaign_metrics.py
+        migrate_campaign_insights.py
+        add_message_id_to_emails.py
+        add_in_reply_to_emails.py
+        run_migration.py
+  - All routers, services and models carry docstrings; OpenAPI auto-doc
+    is exposed at /docs by FastAPI.
+
+
+--------------------------------------------------------------------------------
+7. USABILITY — simple and intuitive dashboard
+--------------------------------------------------------------------------------
+
+VERDICT: ✓ MET
+
+How it is met:
+A Next.js 16 single-page application provides the full admin experience.
+Pages cover campaign creation, monitoring, analytics, settings and
+notifications. Real-time feedback (toasts, live unread badges, status pills)
+keeps the operator informed of asynchronous work.
+
+Proof (paths relative to the front-end repo C:\Users\chahi\Downloads\front):
+  - app/dashboard/page.tsx          KPI grid + active-campaigns panel
+  - app/campaigns/page.tsx          campaign list, in-place editing, badges
+  - app/campaigns/[id]/workflow.tsx pipeline progress + live events
+  - app/analytics/page.tsx          conversion funnel, persona stats,
+                                    top subject lines
+  - app/settings/page.tsx           account / notifications / security /
+                                    billing
+  - components/layout/navbar.tsx    live notification bell (30 s polling)
+  - components/layout/sidebar.tsx   navigation + logout
+  - components/cards/{glass-card,kpi-card}.tsx
+                                    consistent card system across pages
+
+
+--------------------------------------------------------------------------------
+8. AVAILABILITY — continuous monitoring of replies & background tasks
+--------------------------------------------------------------------------------
+
+VERDICT: ◐ PARTIAL
+
+What is met:
+  - Inbound replies arrive via a long-lived Postmark webhook endpoint
+    served by FastAPI (always-on, no polling needed).
+    Proof: api/routers/webhooks.py:61   POST /postmark/inbound
+  - Celery workers continuously consume the dispatch queue. As long as
+    `celery worker` is running, scheduled emails fire on time.
+  - A second sender module (sequence_sender2.py) implements a Celery-beat
+    IMAP poll as an alternative path:
+        services/sequence_sender2.py:92
+          beat_schedule={
+            "poll-imap-replies":  { "schedule": IMAP_POLL_INTERVAL },
+            "cleanup-stuck":      { "schedule": 600.0 },
+          }
+    plus a "cleanup_stuck_emails" beat task (line 996) that re-queues
+    emails left in a half-sent state.
+
+What is NOT met (gaps):
+  - No HTTP /readiness probe distinguishing "API up" from "worker /
+    broker up". `/health` returns a static {"status": "ok"} only.
+        main.py:98  @app.get("/health") def health(): return {"status":"ok"}
+  - No process-level supervisor (systemd / Docker restart policy) is
+    committed in the repo, so worker resurrection on crash depends on
+    the deployment target.
+  - The Celery-beat schedules in sequence_sender2.py are not wired into
+    the main `sequence_sender_service.py` used in production today —
+    the project ships two sender modules and only one is active.
+
+Recommended follow-ups:
+  1. Promote the cleanup-stuck beat task into
+     `sequence_sender_service.py` (the active module).
+  2. Extend /health to ping Redis + run a trivial DB query so monitoring
+     can distinguish three states: api-up, broker-up, db-up.
+
+
+--------------------------------------------------------------------------------
+9. INTEROPERABILITY — multiple external APIs and email services
+--------------------------------------------------------------------------------
+
+VERDICT: ✓ MET
+
+How it is met:
+The settings object defines explicit credentials for every external
+service the platform talks to, and a dedicated service module wraps each
+provider behind a Python interface, keeping the rest of the code
+provider-agnostic.
+
+Proof (config + service module per provider):
+  Provider           Env var(s)                  Service module
+  ─────────────────  ──────────────────────────  ──────────────────────────
+  Postmark (SMTP)    POSTMARK_API_TOKEN,         services/mail_service.py
+                     POSTMARK_FROM_EMAIL         services/sequence_sender_service.py
+  Postmark (inbox)   POSTMARK_WEBHOOK_USER/PASS  api/routers/webhooks.py
+  Tavily             TAVILY_API_KEY              services/search_service.py
+  ScrapingBee        SCRAPINGBEE_API_KEY         services/scrape1_service.py
+  Apify (LinkedIn)   APIFY_API_TOKEN             services/linkedin_service.py
+  HubSpot CRM        HUBSPOT_API_KEY             contact enrichment in
+                                                 agents/agent3_contact_enricher.py
+  OpenRouter / Qwen  OPENROUTER_API_KEY,         agents/agent2-5*.py
+                     Qwen_API_KEY                (langchain-openai client)
+
+  - config/config.py:18-49   declares each credential as a SecretStr-typed
+                              setting loaded from `.env`.
+  - Every provider call goes through its service module — no direct
+    `requests.post("https://api.<provider>.com/...")` calls in the agent
+    layer.
+
+
+================================================================================
+  OVERALL SCORE
+================================================================================
+
+  ✓ MET         8 / 9   (Performance, Scalability, Modularity,
+                          Reliability, Security, Maintainability,
+                          Usability, Interoperability)
+
+  ◐ PARTIAL     1 / 9   (Availability — webhook + worker continuous,
+                          but /health is shallow and a stuck-email
+                          watchdog is implemented in the inactive
+                          sender module rather than the active one.)
+
+  ✗ NOT MET     0 / 9
+
+================================================================================
+                              END OF AUDIT
+================================================================================

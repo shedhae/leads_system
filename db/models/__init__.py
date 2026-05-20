@@ -9,6 +9,7 @@ from .sequence import Sequence
 from .email import Email
 from .email_reply import EmailReply
 from .user import User
+from .notification import Notification
 
 __all__ = [
     "Campaign",
@@ -21,4 +22,5 @@ __all__ = [
     "Email",
     "EmailReply",
     "User",
+    "Notification",
 ]

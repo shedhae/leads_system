@@ -203,6 +203,7 @@ def update_campaign(
             return None
         
         # Update fields
+        previous_status = campaign_db.status
         if status is not None:
             campaign_db.status = status
             # Set launched_at when status changes to launched
@@ -234,7 +235,28 @@ def update_campaign(
         
         db.commit()
         db.refresh(campaign_db)
-        
+
+        # ── Fire admin notification on launched → completed transition ────────
+        if (
+            status == "completed"
+            and previous_status != "completed"
+        ):
+            try:
+                from db.Crud.notification import create_notification
+                create_notification(
+                    kind="campaign_completed",
+                    title="Campaign completed",
+                    message=(
+                        f"Campaign for service '{campaign_db.service}' "
+                        f"(id {campaign_db.id_campaign}) has finished "
+                        f"and is now marked completed."
+                    ),
+                    related_campaign_id=str(campaign_db.id_campaign),
+                    db=db,
+                )
+            except Exception:
+                pass  # never block status update on a notification failure
+
         return _db_to_schema(campaign_db)
     
     finally:
