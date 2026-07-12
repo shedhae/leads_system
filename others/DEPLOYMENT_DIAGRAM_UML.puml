@@ -1,0 +1,253 @@
+@startuml Lead_Engagement_System_Deployment_Diagram
+!define DIRECTION top to bottom
+title Lead Engagement System - UML Deployment Diagram
+skinparam backgroundColor #FEFEFE
+skinparam handwritten false
+skinparam defaultFontName "Courier New"
+skinparam classBorderColor #0066CC
+skinparam classBackgroundColor #E8F4F8
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' DEPLOYMENT NODES
+' ═══════════════════════════════════════════════════════════════════════════════
+
+artifact "Frontend_Application" as frontend_artifact <<application>> [
+React Application
+(Node.js Runtime)
+Port: 3000
+]
+
+artifact "Backend_API" as backend_artifact <<application>> [
+FastAPI Server
+(Python 3.11+)
+Port: 8000
+]
+
+artifact "Agents_Runtime" as agents_artifact <<application>> [
+LangGraph Engine
+(Python Process)
+Background Worker
+]
+
+artifact "Database" as db_artifact <<database>> [
+PostgreSQL 14+
+Port: 5432
+Volumes: /var/lib/postgresql
+]
+
+artifact "Cache" as cache_artifact <<infrastructure>> [
+Redis Cache (Optional)
+Port: 6379
+Volumes: /var/lib/redis
+]
+
+artifact "LLM_Local" as ollama_artifact <<application>> [
+Ollama Container
+(GPU Optional)
+Port: 11434
+Models: llama3.1, mistral
+]
+
+artifact "Cloud_LLM" as cloud_llm_artifact <<external>> [
+OpenRouter (Qwen)
+API Endpoint: openrouter.ai
+]
+
+artifact "Search_API" as search_artifact <<external>> [
+Tavily Search
+API Endpoint: tavily.com
+]
+
+artifact "Scraping_API" as scraping_artifact <<external>> [
+Apify Platform
+API Endpoint: apify.com
+]
+
+artifact "Email_Services" as email_artifact <<external>> [
+Hunter.io + Abstract Email
+API Endpoints
+]
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' PHYSICAL DEVICES & NODES
+' ═══════════════════════════════════════════════════════════════════════════════
+
+node "User_Computer" as user_device <<device>> {
+    component "Web_Browser" as browser
+}
+
+node "Web_Server" as web_node <<server>> {
+    component "FastAPI_Instance" as fastapi_inst
+    component "CORS_Middleware" as cors
+    component "Auth_Middleware" as auth_mid
+}
+
+node "Application_Server" as app_node <<server>> {
+    component "Orchestrator_Process" as orchestrator_proc
+    component "Agent_Workers" as agent_workers
+    component "Service_Layer" as service_layer_node
+}
+
+node "Database_Server" as db_node <<database>> {
+    component "PostgreSQL_Instance" as postgres_inst
+    component "Connection_Pool" as conn_pool
+}
+
+node "Cache_Server" as cache_node <<server>> {
+    component "Redis_Instance" as redis_inst
+}
+
+node "Local_ML_Server" as ml_node <<server>> {
+    component "Ollama_Instance" as ollama_inst
+}
+
+node "External_Network" as external_net <<cloud>> {
+    component "OpenRouter_Endpoint" as openrouter_ep
+    component "Tavily_Endpoint" as tavily_ep
+    component "Apify_Endpoint" as apify_ep
+    component "Hunter_Endpoint" as hunter_ep
+}
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' COMMUNICATION LINKS
+' ═══════════════════════════════════════════════════════════════════════════════
+
+user_device --> web_node: HTTP/REST\nPort 8000\nPOST, GET, PATCH
+browser --> fastapi_inst
+
+web_node --> app_node: Internal Network\nJob Queue (Celery)
+fastapi_inst --> cors
+cors --> auth_mid
+auth_mid --> service_layer_node
+
+app_node --> db_node: SQL/JDBC\nPort 5432\nConnection Pool
+orchestrator_proc --> postgres_inst
+agent_workers --> postgres_inst
+service_layer_node --> postgres_inst
+
+app_node -.-> cache_node: Redis Protocol\nPort 6379\n(Optional Caching)
+fastapi_inst -.-> redis_inst
+
+app_node --> ml_node: HTTP\nPort 11434\nFallback LLM
+agent_workers --> ollama_inst
+
+app_node --> external_net: HTTPS/REST\nInternet Connection
+service_layer_node --> external_net
+agent_workers --> openrouter_ep: LLM Calls\nAPI Key Auth
+agent_workers --> tavily_ep: Search Queries\nAPI Key Auth
+agent_workers --> apify_ep: Scraping Tasks\nAPI Key Auth
+agent_workers --> hunter_ep: Email Lookup\nAPI Key Auth
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' DEPLOYMENT PACKAGES
+' ═══════════════════════════════════════════════════════════════════════════════
+
+package "Client_Tier\n(Presentation)" #F0F8FF {
+    user_device
+}
+
+package "Application_Tier\n(Business Logic)" #E8F4F8 {
+    web_node
+    app_node
+}
+
+package "Data_Tier\n(Persistence)" #F0F8E8 {
+    db_node
+    cache_node
+}
+
+package "ML_Tier\n(Compute)" #FFF8E8 {
+    ml_node
+}
+
+package "External_Services\n(Third-Party APIs)" #FFE8E8 {
+    external_net
+}
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' SPECIFICATIONS & PROPERTIES
+' ═══════════════════════════════════════════════════════════════════════════════
+
+note right of user_device
+    **Client Tier**
+    Platform: Web Browser
+    OS: Cross-platform
+    Memory: 512MB - 2GB
+    Dependencies: React, TypeScript
+    Port Exposure: 3000 (dev)
+end note
+
+note right of web_node
+    **Web Server**
+    Runtime: Python 3.11+
+    Framework: FastAPI 0.100+
+    Memory: 2GB - 4GB
+    CPU: 2 cores
+    Features:
+    • Request validation
+    • Rate limiting (slowapi)
+    • CORS + Security headers
+    • JWT authentication
+end note
+
+note right of app_node
+    **Application Server**
+    Runtime: Python 3.11+
+    Framework: LangGraph + LangChain
+    Memory: 4GB - 8GB
+    CPU: 4-8 cores
+    Features:
+    • Agent orchestration
+    • Service layer
+    • Background processing
+    • Error handling
+end note
+
+note right of db_node
+    **Database Server**
+    DBMS: PostgreSQL 14+
+    Storage: 100GB - 1TB
+    Memory: 4GB - 16GB
+    CPU: 4-8 cores
+    Features:
+    • ACID compliance
+    • Foreign key constraints
+    • Connection pooling
+    • Automated backups
+end note
+
+note right of cache_node
+    **Cache Server**
+    Service: Redis
+    Memory: 2GB - 8GB
+    Port: 6379
+    Features:
+    • Session caching
+    • Query result caching
+    • TTL support
+    • Pub/Sub (optional)
+end note
+
+note right of ml_node
+    **ML Server**
+    Service: Ollama
+    Memory: 8GB - 32GB
+    GPU: Optional (CUDA)
+    Models: llama3.1, mistral
+    Role: LLM fallback
+end note
+
+note right of external_net
+    **External Services**
+    • OpenRouter (Qwen LLM)
+    • Tavily (Web Search)
+    • Apify (Web Scraping)
+    • Hunter.io (Email Finder)
+    • Abstract API (Validation)
+    
+    Access: HTTPS/REST
+    Authentication: API Keys
+    Rate Limits: Per service
+end note
+
+@enduml

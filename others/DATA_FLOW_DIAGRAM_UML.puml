@@ -1,0 +1,177 @@
+@startuml Lead_Engagement_System_Data_Flow_Diagram
+!define DIRECTION top to bottom
+title Lead Engagement System - Data Flow Diagram (DFD)
+skinparam backgroundColor #FEFEFE
+skinparam handwritten false
+skinparam defaultFontName Courier
+skinparam processBorderColor #0066CC
+skinparam processBackgroundColor #E8F4F8
+skinparam entityBorderColor #006600
+skinparam entityBackgroundColor #E8F8E8
+skinparam arrowColor #333333
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' EXTERNAL ENTITIES (Sources/Sinks)
+' ═══════════════════════════════════════════════════════════════════════════════
+
+entity "End User" as user
+entity "Campaign Manager" as manager
+entity "Web Browser" as browser
+entity "Tavily\n(Search Engine)" as tavily
+entity "Apify\n(Web Scraper)" as apify
+entity "OpenRouter\n(Qwen LLM)" as openrouter
+entity "Hunter.io\n(Email Finder)" as hunter
+entity "Abstract API\n(Email Validator)" as abstract_api
+entity "Ollama\n(Local LLM)" as ollama
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' PROCESSES (Transformation)
+' ═══════════════════════════════════════════════════════════════════════════════
+
+' Level 1: Main Processes
+process "API Gateway\n(Routing & Auth)" as api_gateway
+process "Agent Orchestrator\n(State Machine)" as orchestrator
+process "Data Persistence\n(ORM Layer)" as orm_layer
+
+' Level 2: Specific Transformations
+process "P1: Create Campaign" as p1_create
+process "P2: Search Companies" as p2_search
+process "P3: Classify Companies" as p3_classify
+process "P4: Enrich Contacts" as p4_enrich
+process "P5: Generate Sequences" as p5_generate
+process "P6: Analyze Results" as p6_analyze
+process "P7: Format Response" as p7_format
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' DATA STORES
+' ═══════════════════════════════════════════════════════════════════════════════
+
+entity "D1: Campaign\nTable" as d1_campaign
+entity "D2: Company\nTable" as d2_company
+entity "D3: Contact\nTable" as d3_contact
+entity "D4: Sequence\nTable" as d4_sequence
+entity "D5: Email\nTable" as d5_email
+entity "D6: Metrics\nTable" as d6_metrics
+entity "D7: Insights\nTable" as d7_insights
+entity "D8: ICP Profile\n(Config)" as d8_icp
+entity "D9: Cache\n(Redis)" as d9_cache
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' DATA FLOWS: USER INPUT PHASE
+' ═══════════════════════════════════════════════════════════════════════════════
+
+user --> browser: {user_input}
+browser --> api_gateway: HTTP Request\n{campaign_params, auth_token}
+api_gateway --> p1_create: {validated_campaign_data}
+p1_create --> d1_campaign: INSERT\n{campaign_id, user_id, status=pending}
+d1_campaign --> api_gateway: {campaign_id}
+api_gateway --> browser: {campaign_id, status}\nHTTP 201
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' DATA FLOWS: ORCHESTRATION TRIGGER
+' ═══════════════════════════════════════════════════════════════════════════════
+
+browser --> api_gateway: POST /launch\n{campaign_id}
+api_gateway --> orchestrator: trigger\n{campaign_id}
+d1_campaign --> orchestrator: READ\n{campaign, status}
+d8_icp --> orchestrator: READ\n{icp_profile, search_queries}
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' DATA FLOWS: AGENT 1 (COLLECTOR)
+' ═══════════════════════════════════════════════════════════════════════════════
+
+orchestrator --> p2_search: {campaign_id, search_queries}
+p2_search --> tavily: CALL\n{query, max_results}
+tavily --> p2_search: [{company_name, domain, ...}]
+p2_search --> d2_company: INSERT\n{name, domain, country, status=discovered}
+p2_search --> orchestrator: {companies_found}
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' DATA FLOWS: AGENT 2 (SCRAPER - Classification)
+' ═══════════════════════════════════════════════════════════════════════════════
+
+orchestrator --> p3_classify: {company_list}
+d2_company --> p3_classify: READ\n{companies}
+p3_classify --> apify: CALL\n{domain_url, task=extract_content}
+apify --> p3_classify: {content, posts, signals}
+p3_classify --> openrouter: CALL\n{classify_prompt + company_context}
+openrouter --> p3_classify: {classification, icp_score}
+p3_classify --> d2_company: UPDATE\n{classification, icp_score, signals}
+p3_classify --> orchestrator: {classified_companies}
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' DATA FLOWS: AGENT 3 (ENRICHER - Contact Discovery)
+' ═══════════════════════════════════════════════════════════════════════════════
+
+orchestrator --> p4_enrich: {classified_companies}
+d2_company --> p4_enrich: READ\n{company_domain, linkedin_url}
+p4_enrich --> apify: CALL\n{company_domain, task=find_contacts}
+apify --> p4_enrich: [{contact_name, title, linkedin_url}]
+p4_enrich --> hunter: CALL\n{domain, company_name}
+hunter --> p4_enrich: [{email_address, verified}]
+p4_enrich --> abstract_api: CALL\n{email_list, validate}
+abstract_api --> p4_enrich: [{email, is_valid, type}]
+p4_enrich --> d3_contact: INSERT\n{name, title, email, company_id}
+p4_enrich --> orchestrator: {enriched_contacts}
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' DATA FLOWS: AGENT 4 (COPYWRITER - Email Generation)
+' ═══════════════════════════════════════════════════════════════════════════════
+
+orchestrator --> p5_generate: {enriched_contacts, company_signals}
+d2_company --> p5_generate: READ\n{signals, personalization}
+d3_contact --> p5_generate: READ\n{contact_title, profile}
+p5_generate --> openrouter: CALL\n{email_generation_prompt}
+openrouter --> p5_generate: [{email_sequence_1}, {email_sequence_2}, {email_sequence_3}]
+p5_generate --> d4_sequence: INSERT\n{contact_id, campaign_id, status=draft}
+d4_sequence --> p5_generate: {sequence_ids}
+p5_generate --> d5_email: INSERT\n{step, subject, body, sequence_id}
+p5_generate --> orchestrator: {sequences_created}
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' DATA FLOWS: AGENT 5 (ANALYZER - Insights)
+' ═══════════════════════════════════════════════════════════════════════════════
+
+orchestrator --> p6_analyze: {campaign_id, sequences}
+d1_campaign --> p6_analyze: READ\n{campaign_data}
+d4_sequence --> p6_analyze: READ\n{sequences, quality_scores}
+d2_company --> p6_analyze: READ\n{companies, classifications}
+p6_analyze --> d6_metrics: UPDATE\n{total_companies, total_contacts, total_sequences}
+p6_analyze --> openrouter: CALL\n{extract_insights_prompt}
+openrouter --> p6_analyze: {problems[], insights[], recommendations[]}
+p6_analyze --> d7_insights: INSERT\n{campaign_id, problems, insights, recommendations}
+p6_analyze --> d1_campaign: UPDATE\n{status=completed}
+p6_analyze --> orchestrator: {analysis_complete, result_summary}
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' DATA FLOWS: API RESPONSE PHASE
+' ═══════════════════════════════════════════════════════════════════════════════
+
+orchestrator --> api_gateway: {completion_event}
+d1_campaign --> api_gateway: READ\n{campaign, status, metrics}
+d6_metrics --> api_gateway: READ\n{metrics_data}
+api_gateway --> p7_format: {campaign_data + metrics}
+p7_format --> browser: HTTP Response\n{campaign_complete, metrics}
+browser --> manager: Display\n{results_dashboard}
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' DATA FLOWS: CACHING (Optional)
+' ═══════════════════════════════════════════════════════════════════════════════
+
+p2_search --> d9_cache: WRITE\n{search_results_cache}
+d9_cache --> p2_search: READ (on retry)
+p3_classify --> d9_cache: WRITE\n{classification_cache}
+d9_cache --> p3_classify: READ (on retry)
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' FALLBACK FLOWS (Error Handling)
+' ═══════════════════════════════════════════════════════════════════════════════
+
+p3_classify -.-> ollama: FALLBACK\n(if openrouter timeout)
+ollama -.-> p3_classify: {classification}
+p5_generate -.-> ollama: FALLBACK\n(if openrouter timeout)
+ollama -.-> p5_generate: {email_sequence}
+p6_analyze -.-> ollama: FALLBACK\n(if openrouter timeout)
+ollama -.-> p6_analyze: {insights}
+
+@enduml

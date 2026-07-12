@@ -1,0 +1,59 @@
+{
+  "results": [
+    {
+      "gold": "interested",
+      "pred": "interested",
+      "body_len": 45
+    },
+    {
+      "gold": "meeting_booked",
+      "pred": "meeting_booked",
+      "body_len": 21
+    },
+    {
+      "gold": "objection",
+      "pred": "objection",
+      "body_len": 38
+    },
+    {
+      "gold": "question",
+      "pred": "question",
+      "body_len": 38
+    },
+    {
+      "gold": "not_interested",
+      "pred": "not_interested",
+      "body_len": 25
+    },
+    {
+      "gold": "need_more_info",
+      "pred": "need_more_info",
+      "body_len": 50
+    },
+    {
+      "gold": "out_of_office",
+      "pred": "out_of_office",
+      "body_len": 14
+    },
+    {
+      "gold": "wrong_person",
+      "pred": "wrong_person",
+      "body_len": 35
+    },
+    {
+      "gold": "other",
+      "pred": "question",
+      "body_len": 39
+    },
+    {
+      "gold": "interested",
+      "pred": "interested",
+      "body_len": 51
+    },
+    {
+      "gold": "objection",
+      "pred": "not_interested",
+      "body_len": 32
+    }
+  ]
+}

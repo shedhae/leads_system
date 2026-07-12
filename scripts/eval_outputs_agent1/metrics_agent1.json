@@ -1,0 +1,167 @@
+{
+  "aggregate": {
+    "n_campaigns": 6,
+    "macro_precision": 0.284,
+    "macro_precision_at_k": {
+      "5": 0.3667,
+      "10": 0.3167
+    },
+    "macro_recall": 0.131,
+    "macro_f1": 0.1323,
+    "MAP": 0.3716
+  },
+  "per_campaign": [
+    {
+      "campaign": "vendor_core_banking_eu",
+      "returned": 40,
+      "relevant_retrieved": 13,
+      "precision": 0.325,
+      "precision_at_k": {
+        "5": 0.6,
+        "10": 0.3
+      },
+      "recall": 0.1429,
+      "gold_total": 7,
+      "gold_found": 1,
+      "gold_found_names": [
+        "Tuum"
+      ],
+      "gold_missed_names": [
+        "Temenos",
+        "Finastra",
+        "Mambu",
+        "Thought Machine",
+        "Backbase",
+        "Sopra Banking Software"
+      ],
+      "f1": 0.1985,
+      "average_precision": 0.4606
+    },
+    {
+      "campaign": "vendor_crm_saas_france",
+      "returned": 30,
+      "relevant_retrieved": 7,
+      "precision": 0.2333,
+      "precision_at_k": {
+        "5": 0.2,
+        "10": 0.4
+      },
+      "recall": 0.1429,
+      "gold_total": 7,
+      "gold_found": 1,
+      "gold_found_names": [
+        "Sellsy"
+      ],
+      "gold_missed_names": [
+        "Brevo",
+        "Axonaut",
+        "noCRM.io",
+        "Divalto",
+        "Eudonet",
+        "Karlia"
+      ],
+      "f1": 0.1772,
+      "average_precision": 0.4413
+    },
+    {
+      "campaign": "mixed_cybersecurity_us",
+      "returned": 33,
+      "relevant_retrieved": 11,
+      "precision": 0.3333,
+      "precision_at_k": {
+        "5": 0.4,
+        "10": 0.6
+      },
+      "recall": 0.1667,
+      "gold_total": 6,
+      "gold_found": 1,
+      "gold_found_names": [
+        "CrowdStrike"
+      ],
+      "gold_missed_names": [
+        "Palo Alto Networks",
+        "SentinelOne",
+        "Rapid7",
+        "Fortinet",
+        "Zscaler"
+      ],
+      "f1": 0.2222,
+      "average_precision": 0.4983
+    },
+    {
+      "campaign": "endclient_manufacturing_germany",
+      "returned": 36,
+      "relevant_retrieved": 5,
+      "precision": 0.1389,
+      "precision_at_k": {
+        "5": 0.2,
+        "10": 0.1
+      },
+      "recall": 0.3333,
+      "gold_total": 6,
+      "gold_found": 2,
+      "gold_found_names": [
+        "Siemens",
+        "Robert Bosch"
+      ],
+      "gold_missed_names": [
+        "BASF",
+        "ThyssenKrupp",
+        "Continental",
+        "Henkel"
+      ],
+      "f1": 0.1961,
+      "average_precision": 0.1763
+    },
+    {
+      "campaign": "endclient_retail_france",
+      "returned": 24,
+      "relevant_retrieved": 1,
+      "precision": 0.0417,
+      "precision_at_k": {
+        "5": 0.0,
+        "10": 0.0
+      },
+      "recall": 0.0,
+      "gold_total": 6,
+      "gold_found": 0,
+      "gold_found_names": [],
+      "gold_missed_names": [
+        "Carrefour",
+        "Decathlon",
+        "Fnac Darty",
+        "Leroy Merlin",
+        "Auchan",
+        "Sephora"
+      ],
+      "f1": 0.0,
+      "average_precision": 0.0476
+    },
+    {
+      "campaign": "mixed_data_platform_uk",
+      "returned": 38,
+      "relevant_retrieved": 24,
+      "precision": 0.6316,
+      "precision_at_k": {
+        "5": 0.8,
+        "10": 0.5
+      },
+      "recall": 0.0,
+      "gold_total": 6,
+      "gold_found": 0,
+      "gold_found_names": [],
+      "gold_missed_names": [
+        "Matillion",
+        "Quantexa",
+        "Peak",
+        "Featurespace",
+        "Causaly",
+        "Seldon"
+      ],
+      "f1": 0.0,
+      "average_precision": 0.6055
+    }
+  ],
+  "judge_model": "groq/llama-3.3-70b-versatile",
+  "generated": "2026-06-06 04:24:39"
+}

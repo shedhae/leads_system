@@ -28,6 +28,9 @@ selenium
 webdriver-manager
 apify-client
 
+# ── Email verification (SMTP fallback MX lookup) ──
+dnspython
+
 # ── SQL Database ──
 sqlalchemy
 psycopg2-binary
@@ -68,3 +71,7 @@ httpx
 # ── Testing ──
 pytest
 pytest-asyncio
+
+# ── Evaluation / metrics (scripts/evaluate_agent2.py) ──
+scikit-learn
+matplotlib

@@ -1,0 +1,308 @@
+@startuml Lead_Engagement_System_Component_Architecture
+!define DIRECTION top to bottom
+title Lead Engagement System - Component Architecture Diagram
+skinparam backgroundColor #FEFEFE
+skinparam componentStyle uml2
+skinparam handwritten false
+skinparam defaultFontName Courier
+skinparam ArrowColor #333333
+skinparam component {
+    BackgroundColor #E8F4F8
+    BorderColor #0066CC
+}
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' INTERFACES (Contracts)
+' ═══════════════════════════════════════════════════════════════════════════════
+
+interface IAuthService [
+  <<interface>>
+  ---
+  +authenticate()
+  +validate_token()
+  +refresh_token()
+]
+
+interface ICampaignService [
+  <<interface>>
+  ---
+  +create_campaign()
+  +launch_campaign()
+  +get_metrics()
+]
+
+interface IDataRepository [
+  <<interface>>
+  ---
+  +read()
+  +write()
+  +update()
+  +delete()
+  +query()
+]
+
+interface IExternalAPI [
+  <<interface>>
+  ---
+  +call()
+  +handle_error()
+  +rate_limit()
+]
+
+interface ILLMProvider [
+  <<interface>>
+  ---
+  +invoke()
+  +stream()
+  +get_tokens()
+]
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' PRESENTATION LAYER
+' ═══════════════════════════════════════════════════════════════════════════════
+
+package "Presentation_Layer" #F0F8FF {
+    [Frontend] as frontend
+    [Web_Browser] as browser
+    
+    browser --* frontend: renders
+}
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' API GATEWAY LAYER
+' ═══════════════════════════════════════════════════════════════════════════════
+
+package "API_Gateway_Layer" #E0E8FF {
+    [FastAPI] as fastapi
+    [Middleware_Stack] as middleware
+    [Request_Router] as router
+    [Response_Handler] as response_handler
+    
+    middleware --> IAuthService
+    router --> middleware
+    response_handler --> router
+}
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' BUSINESS LOGIC LAYER (Services)
+' ═══════════════════════════════════════════════════════════════════════════════
+
+package "Business_Logic_Layer" #E8F4F8 {
+    [AuthService] as auth_service
+    [CampaignService] as campaign_service
+    [ContactService] as contact_service
+    [SequenceService] as sequence_service
+    [MetricsService] as metrics_service
+    
+    auth_service -up- IAuthService
+    campaign_service -up- ICampaignService
+    
+    contact_service --> IDataRepository
+    sequence_service --> IDataRepository
+    metrics_service --> IDataRepository
+}
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' ORCHESTRATION LAYER (Agents)
+' ═══════════════════════════════════════════════════════════════════════════════
+
+package "Orchestration_Layer" #F0F8E8 {
+    [Orchestrator] as orchestrator
+    [Agent_1_Collector] as agent1
+    [Agent_2_Scraper] as agent2
+    [Agent_3_Enricher] as agent3
+    [Agent_4_Copywriter] as agent4
+    [Agent_5_Analyzer] as agent5
+    
+    orchestrator --> agent1
+    agent1 --> agent2
+    agent2 --> agent3
+    agent3 --> agent4
+    agent4 --> agent5
+}
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' SERVICE ABSTRACTION LAYER
+' ═══════════════════════════════════════════════════════════════════════════════
+
+package "Service_Abstraction_Layer" #FFF8E8 {
+    [SearchService] as search_service
+    [ScrapeService] as scrape_service
+    [LinkedInService] as linkedin_service
+    [ContactEnrichmentService] as enrichment_service
+    [MailService] as mail_service
+    [MetricsComputeService] as metrics_compute_service
+    
+    search_service -.-> IExternalAPI
+    scrape_service -.-> IExternalAPI
+    linkedin_service -.-> IExternalAPI
+    enrichment_service -.-> IExternalAPI
+    mail_service --> IDataRepository
+}
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' LLM LAYER
+' ═══════════════════════════════════════════════════════════════════════════════
+
+package "LLM_Layer" #FFE8E8 {
+    [LLMFactory] as llm_factory
+    [QwenProvider] as qwen
+    [OllamaFallback] as ollama_fallback
+    
+    llm_factory -up- ILLMProvider
+    qwen -up- ILLMProvider
+    ollama_fallback -up- ILLMProvider
+}
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' EXTERNAL SERVICES LAYER
+' ═══════════════════════════════════════════════════════════════════════════════
+
+package "External_Services_Layer" #FFE8E8 {
+    [TavilyAPI] as tavily
+    [ApifyAPI] as apify
+    [HunterAPI] as hunter
+    [AbstractEmailAPI] as abstract_email
+    
+    tavily -up- IExternalAPI
+    apify -up- IExternalAPI
+    hunter -up- IExternalAPI
+    abstract_email -up- IExternalAPI
+}
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' DATA ACCESS LAYER
+' ═══════════════════════════════════════════════════════════════════════════════
+
+package "Data_Access_Layer" #F0F8E8 {
+    [ORM_Layer] as orm
+    [ConnectionPool] as pool
+    
+    orm -up- IDataRepository
+    pool --> orm
+}
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' PERSISTENCE LAYER
+' ═══════════════════════════════════════════════════════════════════════════════
+
+package "Persistence_Layer" #E0F8E0 {
+    [PostgreSQL] as postgres
+}
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' INTER-LAYER COMMUNICATION
+' ═══════════════════════════════════════════════════════════════════════════════
+
+' Presentation to API Gateway
+frontend --> fastapi: HTTP/REST\n(JSON payload)
+
+' API Gateway to Business Logic
+fastapi --> auth_service: call service
+fastapi --> campaign_service
+fastapi --> contact_service
+fastapi --> sequence_service
+fastapi --> metrics_service
+
+' Business Logic to Data Access
+campaign_service --> orm: query/persist
+contact_service --> orm
+sequence_service --> orm
+metrics_service --> orm
+
+' Orchestration to Services
+agent1 --> search_service: invoke tool
+agent2 --> scrape_service
+agent3 --> linkedin_service
+agent3 --> enrichment_service
+agent4 --> mail_service
+agent5 --> metrics_compute_service
+
+' Services to LLM
+agent1 --> llm_factory: invoke
+agent2 --> llm_factory
+agent3 --> llm_factory
+agent4 --> llm_factory
+agent5 --> llm_factory
+
+' LLM Providers
+llm_factory --> qwen: call (primary)
+llm_factory -.-> ollama_fallback: call (if timeout)
+
+' Services to External APIs
+search_service --> tavily: HTTP\nAPI Key
+scrape_service --> apify
+linkedin_service --> apify
+enrichment_service --> hunter
+enrichment_service --> abstract_email
+
+' Data Access to Persistence
+pool --> postgres: TCP/IP\nPort 5432
+
+' Orchestration to Data Access (agents read/write)
+orchestrator --> orm: batch operations\nread campaigns\nwrite sequences
+
+' API Gateway to Orchestrator
+fastapi -.-> orchestrator: trigger\n(background task)
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' NOTES & DOCUMENTATION
+' ═══════════════════════════════════════════════════════════════════════════════
+
+note top of fastapi
+    **API Gateway**
+    Entry point for all HTTP requests
+    Handles: routing, auth, rate limiting
+    Triggers: background agent jobs
+end note
+
+note top of orchestrator
+    **Agent Orchestrator**
+    Coordinates 5-stage pipeline
+    State machine: Agent1→2→3→4→5
+    Async execution via background worker
+end note
+
+note bottom of postgres
+    **Data Persistence**
+    Single source of truth
+    ACID compliance
+    Relationship integrity
+end note
+
+note right of llm_factory
+    **LLM Abstraction**
+    Factory pattern: creates providers
+    Primary: OpenRouter (Qwen)
+    Fallback: Ollama (local)
+    Handles: timeouts, rate limits
+end note
+
+note right of tavily
+    **External APIs**
+    Abstracted via IExternalAPI
+    Error handling & retry logic
+    Rate limiting per service
+    API Key management
+end note
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' LEGEND
+' ═══════════════════════════════════════════════════════════════════════════════
+
+note bottom
+    **Legend:**
+    —— Direct dependency/call
+    -.-> Async/optional/fallback call
+    -up- Implements interface
+    --* Composition (contains)
+    
+    **Layer Colors:**
+    Blue: Presentation & API Gateway
+    Cyan: Business Logic
+    Green: Orchestration & Data Access
+    Orange: Services & LLM
+    Red: External Services & Persistence
+end note
+
+@enduml

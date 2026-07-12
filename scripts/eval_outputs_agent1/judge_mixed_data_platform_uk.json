@@ -1,0 +1,196 @@
+{
+  "campaign": "mixed_data_platform_uk",
+  "judge_model": "groq/llama-3.3-70b-versatile",
+  "labels": [
+    {
+      "i": 1,
+      "relevant": 1,
+      "reason": "Data Analytics"
+    },
+    {
+      "i": 2,
+      "relevant": 0,
+      "reason": "RegTech industry"
+    },
+    {
+      "i": 3,
+      "relevant": 1,
+      "reason": "Data Analytics"
+    },
+    {
+      "i": 4,
+      "relevant": 1,
+      "reason": "Data Analytics"
+    },
+    {
+      "i": 5,
+      "relevant": 1,
+      "reason": "Data Analytics"
+    },
+    {
+      "i": 6,
+      "relevant": 0,
+      "reason": "No clear industry"
+    },
+    {
+      "i": 7,
+      "relevant": 0,
+      "reason": "IT Services"
+    },
+    {
+      "i": 8,
+      "relevant": 0,
+      "reason": "ERP industry"
+    },
+    {
+      "i": 9,
+      "relevant": 0,
+      "reason": "Not a company"
+    },
+    {
+      "i": 10,
+      "relevant": 1,
+      "reason": "Data Engineering"
+    },
+    {
+      "i": 11,
+      "relevant": 1,
+      "reason": "Data Analytics"
+    },
+    {
+      "i": 12,
+      "relevant": 1,
+      "reason": "Data Analytics"
+    },
+    {
+      "i": 13,
+      "relevant": 0,
+      "reason": "No clear industry"
+    },
+    {
+      "i": 14,
+      "relevant": 0,
+      "reason": "Not a company"
+    },
+    {
+      "i": 15,
+      "relevant": 0,
+      "reason": "Blog"
+    },
+    {
+      "i": 16,
+      "relevant": 1,
+      "reason": "Data Analytics"
+    },
+    {
+      "i": 17,
+      "relevant": 0,
+      "reason": "RegTech industry"
+    },
+    {
+      "i": 18,
+      "relevant": 1,
+      "reason": "Data Analytics"
+    },
+    {
+      "i": 19,
+      "relevant": 1,
+      "reason": "Data Analytics"
+    },
+    {
+      "i": 20,
+      "relevant": 1,
+      "reason": "Data Analytics"
+    },
+    {
+      "i": 21,
+      "relevant": 0,
+      "reason": "No clear industry"
+    },
+    {
+      "i": 22,
+      "relevant": 1,
+      "reason": "Data Analytics"
+    },
+    {
+      "i": 23,
+      "relevant": 1,
+      "reason": "Data Analytics"
+    },
+    {
+      "i": 24,
+      "relevant": 0,
+      "reason": "Recruitment"
+    },
+    {
+      "i": 25,
+      "relevant": 1,
+      "reason": "Cloud Solutions"
+    },
+    {
+      "i": 26,
+      "relevant": 0,
+      "reason": "Education"
+    },
+    {
+      "i": 27,
+      "relevant": 1,
+      "reason": "Data Analytics"
+    },
+    {
+      "i": 28,
+      "relevant": 1,
+      "reason": "Data Analytics"
+    },
+    {
+      "i": 29,
+      "relevant": 1,
+      "reason": "Data Analytics"
+    },
+    {
+      "i": 30,
+      "relevant": 0,
+      "reason": "No UK presence"
+    },
+    {
+      "i": 31,
+      "relevant": 1,
+      "reason": "Cloud Solutions"
+    },
+    {
+      "i": 32,
+      "relevant": 1,
+      "reason": "Cloud Solutions"
+    },
+    {
+      "i": 33,
+      "relevant": 0,
+      "reason": "Education"
+    },
+    {
+      "i": 34,
+      "relevant": 1,
+      "reason": "Data Analytics"
+    },
+    {
+      "i": 35,
+      "relevant": 1,
+      "reason": "IT Services"
+    },
+    {
+      "i": 36,
+      "relevant": 1,
+      "reason": "Data Analytics"
+    },
+    {
+      "i": 37,
+      "relevant": 1,
+      "reason": "Data Analytics"
+    },
+    {
+      "i": 38,
+      "relevant": 1,
+      "reason": "Data Analytics"
+    }
+  ]
+}

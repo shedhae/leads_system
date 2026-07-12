@@ -1,0 +1,248 @@
+{
+  "reps": 3,
+  "runs": [
+    {
+      "fixture": "low_engagement",
+      "rep": 1,
+      "raw": "```json\n{\n  \"problems\": [\n    \"low_reply_rate\",\n    \"low_conversion_rate\",\n    \"weak_subjects\"\n  ],\n  \"insights\": [\n    \"The overall reply rate is 3%, which is below industry standards.\",\n    \"The conversion rate is extremely low at 0.5%, indicating a significant drop-off after replies.\",\n    \"The subject line 'Quick question about your deployment roadmap' has the highest reply rate of 5.8%, suggesting it is more effective.\",\n    \"C-Suite recipients have the highest reply rate at 6%, making them the most responsive persona.\"\n  ],\n  \"recommendations\": [\n    \"Focus on improving the reply rate by refining the email content and subject lines.\",\n    \"Optimize the follow-up sequence to convert more replies into conversions.\",\n    \"Use the subject line 'Quick question about your deployment roadmap' more frequently in future campaigns.\",\n    \"Target C-Suite recipients more heavily in future campaigns due to their higher engagement.\"\n  ],\n  \"top_patterns\": {\n    \"best_subject\": \"Quick question about your deployment roadmap\",\n    \"best_persona\": \"C-Suite\"\n  }\n}\n```",
+      "parsed": {
+        "problems": [
+          "low_reply_rate",
+          "low_conversion_rate",
+          "weak_subjects"
+        ],
+        "insights": [
+          "The overall reply rate is 3%, which is below industry standards.",
+          "The conversion rate is extremely low at 0.5%, indicating a significant drop-off after replies.",
+          "The subject line 'Quick question about your deployment roadmap' has the highest reply rate of 5.8%, suggesting it is more effective.",
+          "C-Suite recipients have the highest reply rate at 6%, making them the most responsive persona."
+        ],
+        "recommendations": [
+          "Focus on improving the reply rate by refining the email content and subject lines.",
+          "Optimize the follow-up sequence to convert more replies into conversions.",
+          "Use the subject line 'Quick question about your deployment roadmap' more frequently in future campaigns.",
+          "Target C-Suite recipients more heavily in future campaigns due to their higher engagement."
+        ],
+        "top_patterns": {
+          "best_subject": "Quick question about your deployment roadmap",
+          "best_persona": "C-Suite"
+        }
+      }
+    },
+    {
+      "fixture": "low_engagement",
+      "rep": 2,
+      "raw": "```json\n{\n  \"problems\": [\n    \"low_reply_rate\",\n    \"low_conversion_rate\",\n    \"weak_subjects\"\n  ],\n  \"insights\": [\n    \"The overall reply rate is 3%, which is below industry standards.\",\n    \"The conversion rate is extremely low at 0.5%, indicating a significant drop-off after replies.\",\n    \"The subject line 'Quick question about your deployment roadmap' has the highest reply rate of 5.8%, suggesting it resonates well with the audience.\",\n    \"C-Suite recipients have the highest reply rate at 6%, indicating they are more likely to engage with the emails.\"\n  ],\n  \"recommendations\": [\n    \"Optimize subject lines to be more engaging and relevant, similar to 'Quick question about your deployment roadmap'.\",\n    \"Focus on personalizing emails for C-Suite recipients, as they have the highest engagement.\",\n    \"Improve the call-to-action in the email body to increase conversion rates.\",\n    \"Test different email lengths and content types to see what drives higher engagement.\"\n  ],\n  \"top_patterns\": {\n    \"best_subject\": \"Quick question about your deployment roadmap\",\n    \"best_persona\": \"C-Suite\"\n  }\n}\n```",
+      "parsed": {
+        "problems": [
+          "low_reply_rate",
+          "low_conversion_rate",
+          "weak_subjects"
+        ],
+        "insights": [
+          "The overall reply rate is 3%, which is below industry standards.",
+          "The conversion rate is extremely low at 0.5%, indicating a significant drop-off after replies.",
+          "The subject line 'Quick question about your deployment roadmap' has the highest reply rate of 5.8%, suggesting it resonates well with the audience.",
+          "C-Suite recipients have the highest reply rate at 6%, indicating they are more likely to engage with the emails."
+        ],
+        "recommendations": [
+          "Optimize subject lines to be more engaging and relevant, similar to 'Quick question about your deployment roadmap'.",
+          "Focus on personalizing emails for C-Suite recipients, as they have the highest engagement.",
+          "Improve the call-to-action in the email body to increase conversion rates.",
+          "Test different email lengths and content types to see what drives higher engagement."
+        ],
+        "top_patterns": {
+          "best_subject": "Quick question about your deployment roadmap",
+          "best_persona": "C-Suite"
+        }
+      }
+    },
+    {
+      "fixture": "low_engagement",
+      "rep": 3,
+      "raw": "```json\n{\n  \"problems\": [\n    \"low_reply_rate\",\n    \"low_conversion_rate\",\n    \"weak_subjects\"\n  ],\n  \"insights\": [\n    \"The overall reply rate is 3%, which is below the industry average.\",\n    \"The conversion rate is 0.5%, indicating a significant drop-off after replies.\",\n    \"The subject line 'Quick question about your deployment roadmap' has the highest reply rate of 5.8%.\",\n    \"C-Suite recipients have the highest reply rate at 6%, followed by VP/Director at 3.3%.\"\n  ],\n  \"recommendations\": [\n    \"Optimize subject lines to increase engagement, focusing on personalization and relevance.\",\n    \"Target C-Suite and VP/Director roles more heavily, as they have higher reply rates.\",\n    \"Improve the follow-up sequence to convert more replies into conversions.\",\n    \"Test different subject lines to identify what resonates best with the target audience.\"\n  ],\n  \"top_patterns\": {\n    \"best_subject\": \"Quick question about your deployment roadmap\",\n    \"best_persona\": \"C-Suite\"\n  }\n}\n```",
+      "parsed": {
+        "problems": [
+          "low_reply_rate",
+          "low_conversion_rate",
+          "weak_subjects"
+        ],
+        "insights": [
+          "The overall reply rate is 3%, which is below the industry average.",
+          "The conversion rate is 0.5%, indicating a significant drop-off after replies.",
+          "The subject line 'Quick question about your deployment roadmap' has the highest reply rate of 5.8%.",
+          "C-Suite recipients have the highest reply rate at 6%, followed by VP/Director at 3.3%."
+        ],
+        "recommendations": [
+          "Optimize subject lines to increase engagement, focusing on personalization and relevance.",
+          "Target C-Suite and VP/Director roles more heavily, as they have higher reply rates.",
+          "Improve the follow-up sequence to convert more replies into conversions.",
+          "Test different subject lines to identify what resonates best with the target audience."
+        ],
+        "top_patterns": {
+          "best_subject": "Quick question about your deployment roadmap",
+          "best_persona": "C-Suite"
+        }
+      }
+    },
+    {
+      "fixture": "healthy_csuite",
+      "rep": 1,
+      "raw": "```json\n{\n  \"problems\": [\n    \"low_conversion_rate\"\n  ],\n  \"insights\": [\n    \"The overall conversion rate is only 4%, indicating a significant drop-off from replies to conversions.\",\n    \"The C-Suite persona has the highest reply rate at 20%, followed by VP/Director at 15.6%.\",\n    \"The subject line 'Worth 15 minutes on your rollout?' has the highest reply rate at 18%.\"\n  ],\n  \"recommendations\": [\n    \"Optimize the follow-up sequence to improve conversion rates from replies.\",\n    \"Target C-Suite and VP/Director personas more heavily, as they have the highest reply rates.\",\n    \"Use the subject line 'Worth 15 minutes on your rollout?' more frequently in future campaigns.\"\n  ],\n  \"top_patterns\": {\n    \"best_subject\": \"Worth 15 minutes on your rollout?\",\n    \"best_persona\": \"C-Suite\"\n  }\n}\n```",
+      "parsed": {
+        "problems": [
+          "low_conversion_rate"
+        ],
+        "insights": [
+          "The overall conversion rate is only 4%, indicating a significant drop-off from replies to conversions.",
+          "The C-Suite persona has the highest reply rate at 20%, followed by VP/Director at 15.6%.",
+          "The subject line 'Worth 15 minutes on your rollout?' has the highest reply rate at 18%."
+        ],
+        "recommendations": [
+          "Optimize the follow-up sequence to improve conversion rates from replies.",
+          "Target C-Suite and VP/Director personas more heavily, as they have the highest reply rates.",
+          "Use the subject line 'Worth 15 minutes on your rollout?' more frequently in future campaigns."
+        ],
+        "top_patterns": {
+          "best_subject": "Worth 15 minutes on your rollout?",
+          "best_persona": "C-Suite"
+        }
+      }
+    },
+    {
+      "fixture": "healthy_csuite",
+      "rep": 2,
+      "raw": "```json\n{\n  \"problems\": [\n    \"low_conversion_rate\"\n  ],\n  \"insights\": [\n    \"The overall conversion rate is very low at 4%, indicating that the final step in the funnel is not effective.\",\n    \"The C-Suite persona has the highest reply rate at 20%, suggesting that this group is more engaged with the emails.\",\n    \"The subject line 'Worth 15 minutes on your rollout?' has the highest reply rate at 18%, making it the most effective subject line.\"\n  ],\n  \"recommendations\": [\n    \"Optimize the conversion step to improve the conversion rate.\",\n    \"Target C-Suite executives more frequently as they have the highest reply rate.\",\n    \"Use the subject line 'Worth 15 minutes on your rollout?' more often in future campaigns.\"\n  ],\n  \"top_patterns\": {\n    \"best_subject\": \"Worth 15 minutes on your rollout?\",\n    \"best_persona\": \"C-Suite\"\n  }\n}\n```",
+      "parsed": {
+        "problems": [
+          "low_conversion_rate"
+        ],
+        "insights": [
+          "The overall conversion rate is very low at 4%, indicating that the final step in the funnel is not effective.",
+          "The C-Suite persona has the highest reply rate at 20%, suggesting that this group is more engaged with the emails.",
+          "The subject line 'Worth 15 minutes on your rollout?' has the highest reply rate at 18%, making it the most effective subject line."
+        ],
+        "recommendations": [
+          "Optimize the conversion step to improve the conversion rate.",
+          "Target C-Suite executives more frequently as they have the highest reply rate.",
+          "Use the subject line 'Worth 15 minutes on your rollout?' more often in future campaigns."
+        ],
+        "top_patterns": {
+          "best_subject": "Worth 15 minutes on your rollout?",
+          "best_persona": "C-Suite"
+        }
+      }
+    },
+    {
+      "fixture": "healthy_csuite",
+      "rep": 3,
+      "raw": "```json\n{\n  \"problems\": [\n    \"low_conversion_rate\"\n  ],\n  \"insights\": [\n    \"The overall conversion rate is very low at 4%, indicating that the final step in the funnel needs improvement.\",\n    \"The C-Suite persona has the highest reply rate at 20%, which is significantly better than other personas.\",\n    \"The subject line 'Worth 15 minutes on your rollout?' has the highest reply rate at 18%, making it the most effective subject line.\"\n  ],\n  \"recommendations\": [\n    \"Optimize the conversion step to improve the conversion rate.\",\n    \"Target the C-Suite persona more frequently, as they have the highest reply rate.\",\n    \"Use the subject line 'Worth 15 minutes on your rollout?' more often in future campaigns.\"\n  ],\n  \"top_patterns\": {\n    \"best_subject\": \"Worth 15 minutes on your rollout?\",\n    \"best_persona\": \"C-Suite\"\n  }\n}\n```",
+      "parsed": {
+        "problems": [
+          "low_conversion_rate"
+        ],
+        "insights": [
+          "The overall conversion rate is very low at 4%, indicating that the final step in the funnel needs improvement.",
+          "The C-Suite persona has the highest reply rate at 20%, which is significantly better than other personas.",
+          "The subject line 'Worth 15 minutes on your rollout?' has the highest reply rate at 18%, making it the most effective subject line."
+        ],
+        "recommendations": [
+          "Optimize the conversion step to improve the conversion rate.",
+          "Target the C-Suite persona more frequently, as they have the highest reply rate.",
+          "Use the subject line 'Worth 15 minutes on your rollout?' more often in future campaigns."
+        ],
+        "top_patterns": {
+          "best_subject": "Worth 15 minutes on your rollout?",
+          "best_persona": "C-Suite"
+        }
+      }
+    },
+    {
+      "fixture": "persona_imbalance_weak_subjects",
+      "rep": 1,
+      "raw": "```json\n{\n  \"problems\": [\n    \"low_open_rate\",\n    \"low_reply_rate\",\n    \"low_click_rate\",\n    \"low_conversion_rate\"\n  ],\n  \"insights\": [\n    \"The overall open rate is 28%, which is below the industry average.\",\n    \"The click rate is only 4%, indicating that the content may not be engaging enough.\",\n    \"The reply rate is 3.2%, which is quite low and suggests that the email content or subject lines may need improvement.\",\n    \"The conversion rate is extremely low at 0.4%, indicating a significant issue in the funnel.\"\n  ],\n  \"recommendations\": [\n    \"Optimize subject lines to increase open rates.\",\n    \"Enhance email content to improve click-through rates.\",\n    \"Personalize emails to specific personas to boost reply rates.\",\n    \"Refine the call-to-action to improve conversion rates.\"\n  ],\n  \"top_patterns\": {\n    \"best_subject\": \"Checking in\",\n    \"best_persona\": \"C-Suite\"\n  }\n}\n```",
+      "parsed": {
+        "problems": [
+          "low_open_rate",
+          "low_reply_rate",
+          "low_click_rate",
+          "low_conversion_rate"
+        ],
+        "insights": [
+          "The overall open rate is 28%, which is below the industry average.",
+          "The click rate is only 4%, indicating that the content may not be engaging enough.",
+          "The reply rate is 3.2%, which is quite low and suggests that the email content or subject lines may need improvement.",
+          "The conversion rate is extremely low at 0.4%, indicating a significant issue in the funnel."
+        ],
+        "recommendations": [
+          "Optimize subject lines to increase open rates.",
+          "Enhance email content to improve click-through rates.",
+          "Personalize emails to specific personas to boost reply rates.",
+          "Refine the call-to-action to improve conversion rates."
+        ],
+        "top_patterns": {
+          "best_subject": "Checking in",
+          "best_persona": "C-Suite"
+        }
+      }
+    },
+    {
+      "fixture": "persona_imbalance_weak_subjects",
+      "rep": 2,
+      "raw": "```json\n{\n  \"problems\": [\n    \"low_open_rate\",\n    \"low_reply_rate\",\n    \"low_click_rate\",\n    \"low_conversion_rate\"\n  ],\n  \"insights\": [\n    \"The overall open rate is 28%, which is below the industry average for cold outreach.\",\n    \"The click rate is only 4%, indicating that the content of the emails may not be engaging enough.\",\n    \"The reply rate is 3.2%, which is quite low and suggests that the email subjects or content may not be compelling.\",\n    \"The conversion rate is extremely low at 0.4%, indicating a significant issue in the overall campaign effectiveness.\"\n  ],\n  \"recommendations\": [\n    \"Improve subject lines to increase open rates.\",\n    \"Optimize email content to boost click-through rates.\",\n    \"Personalize emails more to increase reply rates.\",\n    \"Test different calls-to-action to improve conversion rates.\"\n  ],\n  \"top_patterns\": {\n    \"best_subject\": \"Checking in\",\n    \"best_persona\": \"C-Suite\"\n  }\n}\n```",
+      "parsed": {
+        "problems": [
+          "low_open_rate",
+          "low_reply_rate",
+          "low_click_rate",
+          "low_conversion_rate"
+        ],
+        "insights": [
+          "The overall open rate is 28%, which is below the industry average for cold outreach.",
+          "The click rate is only 4%, indicating that the content of the emails may not be engaging enough.",
+          "The reply rate is 3.2%, which is quite low and suggests that the email subjects or content may not be compelling.",
+          "The conversion rate is extremely low at 0.4%, indicating a significant issue in the overall campaign effectiveness."
+        ],
+        "recommendations": [
+          "Improve subject lines to increase open rates.",
+          "Optimize email content to boost click-through rates.",
+          "Personalize emails more to increase reply rates.",
+          "Test different calls-to-action to improve conversion rates."
+        ],
+        "top_patterns": {
+          "best_subject": "Checking in",
+          "best_persona": "C-Suite"
+        }
+      }
+    },
+    {
+      "fixture": "persona_imbalance_weak_subjects",
+      "rep": 3,
+      "raw": "```json\n{\n  \"problems\": [\n    \"low_open_rate\",\n    \"low_reply_rate\",\n    \"low_click_rate\",\n    \"low_conversion_rate\"\n  ],\n  \"insights\": [\n    \"The overall open rate is 28%, which is below the industry average.\",\n    \"The click rate is only 4%, indicating that the content may not be engaging enough.\",\n    \"The reply rate is 3.2%, which is quite low and suggests that the subject lines or email content may need improvement.\",\n    \"The conversion rate is extremely low at 0.4%, indicating a significant issue in the funnel.\"\n  ],\n  \"recommendations\": [\n    \"Optimize subject lines to increase open rates.\",\n    \"Enhance email content to improve click-through rates.\",\n    \"Personalize emails to specific personas to boost reply rates.\",\n    \"Review the conversion path to identify and fix any bottlenecks.\"\n  ],\n  \"top_patterns\": {\n    \"best_subject\": \"Checking in\",\n    \"best_persona\": \"C-Suite\"\n  }\n}\n```",
+      "parsed": {
+        "problems": [
+          "low_open_rate",
+          "low_reply_rate",
+          "low_click_rate",
+          "low_conversion_rate"
+        ],
+        "insights": [
+          "The overall open rate is 28%, which is below the industry average.",
+          "The click rate is only 4%, indicating that the content may not be engaging enough.",
+          "The reply rate is 3.2%, which is quite low and suggests that the subject lines or email content may need improvement.",
+          "The conversion rate is extremely low at 0.4%, indicating a significant issue in the funnel."
+        ],
+        "recommendations": [
+          "Optimize subject lines to increase open rates.",
+          "Enhance email content to improve click-through rates.",
+          "Personalize emails to specific personas to boost reply rates.",
+          "Review the conversion path to identify and fix any bottlenecks."
+        ],
+        "top_patterns": {
+          "best_subject": "Checking in",
+          "best_persona": "C-Suite"
+        }
+      }
+    }
+  ]
+}

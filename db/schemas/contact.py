@@ -37,6 +37,10 @@ class ContactCreate(BaseModel):
     mail_address: Optional[str] = Field(default=None, description="Email address")
     company_name: str = Field(description="Company name")
     linkedin_url: Optional[str] = Field(default=None, description="LinkedIn profile URL")
+    email_confidence: Optional[int] = Field(
+        default=None,
+        description="Email reliability confidence 0-100 (NULL = not verified)",
+    )
     status: str = Field(
         default="pending",
         description=(
@@ -58,6 +62,9 @@ class ContactUpdate(BaseModel):
     mail_address: Optional[str] = Field(default=None, description="Updated email address")
     linkedin_url: Optional[str] = Field(default=None, description="Updated LinkedIn URL")
     company_name: Optional[str] = Field(default=None, description="Updated company name")
+    email_confidence: Optional[int] = Field(
+        default=None, description="Updated email reliability confidence 0-100"
+    )
     status: Optional[str] = Field(
         default=None,
         description=(
@@ -81,6 +88,10 @@ class Contact(BaseModel):
     mail_address: Optional[str] = Field(default=None, description="Email address")
     company_name: str = Field(description="Company name")
     linkedin_url: Optional[str] = Field(default=None, description="LinkedIn profile URL")
+    email_confidence: Optional[int] = Field(
+        default=None,
+        description="Email reliability confidence 0-100 (NULL = not verified)",
+    )
     status: str = Field(
         description=(
             "Contact status: pending, contacted, replied, interested, "

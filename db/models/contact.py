@@ -64,6 +64,11 @@ class Contact(Base):
     linkedin_url = Column(String(500), nullable=True, unique=True)
     mail_address = Column(String(255), nullable=True, unique=True, index=True)
     company_name = Column(String(255), nullable=False, index=True)
+
+    # Email reliability confidence (0-100) from verification (Abstract API or
+    # SMTP fallback). NULL = not yet verified. Reliability bands:
+    #   90-100 highly reliable | 70-89 probably valid | 40-69 uncertain | <40 avoid sending
+    email_confidence = Column(Integer, nullable=True)
     
     # Status
     status = Column(

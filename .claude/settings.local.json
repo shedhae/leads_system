@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(grep -i \"DATABASE_URL\" .env .env.example)",
+      "Bash(ls *.db *.sqlite*)"
+    ]
+  }
+}

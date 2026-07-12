@@ -53,12 +53,12 @@ def update_email_endpoint(
     if not sequence:
         raise HTTPException(status_code=404, detail="Parent sequence not found")
 
-    if sequence.status != "draft":
+    if sequence.status not in ("draft", "validated"):
         raise HTTPException(
             status_code=400,
             detail=(
                 f"Cannot edit emails in a '{sequence.status}' sequence. "
-                "Only draft sequences are editable."
+                "Only draft or validated sequences are editable."
             ),
         )
 

@@ -1,0 +1,320 @@
+{
+  "scenario": "integrator_mixed",
+  "predictions": [
+    {
+      "name": "Temenos",
+      "domain": "temenos.com",
+      "curated_class": "lead",
+      "pred_class": "lead",
+      "pred_icp": 9,
+      "confidence": 8,
+      "company_type": "core_banking_vendor"
+    },
+    {
+      "name": "Mambu",
+      "domain": "mambu.com",
+      "curated_class": "lead",
+      "pred_class": "lead",
+      "pred_icp": 8,
+      "confidence": 7,
+      "company_type": "core_banking_vendor"
+    },
+    {
+      "name": "Backbase",
+      "domain": "backbase.com",
+      "curated_class": "lead",
+      "pred_class": "lead",
+      "pred_icp": 8,
+      "confidence": 7,
+      "company_type": "core_banking_vendor"
+    },
+    {
+      "name": "Pipedrive",
+      "domain": "pipedrive.com",
+      "curated_class": "lead",
+      "pred_class": "lead",
+      "pred_icp": 6,
+      "confidence": 9,
+      "company_type": "crm_software"
+    },
+    {
+      "name": "Creatio",
+      "domain": "creatio.com",
+      "curated_class": "lead",
+      "pred_class": "lead",
+      "pred_icp": 7,
+      "confidence": 7,
+      "company_type": "crm_software"
+    },
+    {
+      "name": "Snowflake",
+      "domain": "snowflake.com",
+      "curated_class": "lead",
+      "pred_class": "lead",
+      "pred_icp": 9,
+      "confidence": 8,
+      "company_type": "data_platform"
+    },
+    {
+      "name": "Databricks",
+      "domain": "databricks.com",
+      "curated_class": "lead",
+      "pred_class": "lead",
+      "pred_icp": 9,
+      "confidence": 8,
+      "company_type": "data_platform"
+    },
+    {
+      "name": "CrowdStrike",
+      "domain": "crowdstrike.com",
+      "curated_class": "lead",
+      "pred_class": "lead",
+      "pred_icp": 7,
+      "confidence": 7,
+      "company_type": "cybersecurity_software"
+    },
+    {
+      "name": "SentinelOne",
+      "domain": "sentinelone.com",
+      "curated_class": "lead",
+      "pred_class": "lead",
+      "pred_icp": 7,
+      "confidence": 8,
+      "company_type": "cybersecurity_software"
+    },
+    {
+      "name": "UiPath",
+      "domain": "uipath.com",
+      "curated_class": "lead",
+      "pred_class": "lead",
+      "pred_icp": 8,
+      "confidence": 8,
+      "company_type": "saas_platform"
+    },
+    {
+      "name": "Capgemini",
+      "domain": "capgemini.com",
+      "curated_class": "competitor",
+      "pred_class": "competitor",
+      "pred_icp": 0,
+      "confidence": 8,
+      "company_type": "system_integrator"
+    },
+    {
+      "name": "Accenture",
+      "domain": "accenture.com",
+      "curated_class": "competitor",
+      "pred_class": "competitor",
+      "pred_icp": 0,
+      "confidence": 8,
+      "company_type": "system_integrator"
+    },
+    {
+      "name": "Sopra Steria",
+      "domain": "soprasteria.com",
+      "curated_class": "competitor",
+      "pred_class": "competitor",
+      "pred_icp": 0,
+      "confidence": 8,
+      "company_type": "system_integrator"
+    },
+    {
+      "name": "Avanade",
+      "domain": "avanade.com",
+      "curated_class": "competitor",
+      "pred_class": "competitor",
+      "pred_icp": 0,
+      "confidence": 8,
+      "company_type": "system_integrator"
+    },
+    {
+      "name": "Atos",
+      "domain": "atos.net",
+      "curated_class": "competitor",
+      "pred_class": "competitor",
+      "pred_icp": 0,
+      "confidence": 8,
+      "company_type": "system_integrator"
+    },
+    {
+      "name": "Alten",
+      "domain": "alten.com",
+      "curated_class": "competitor",
+      "pred_class": "unknown",
+      "pred_icp": 0,
+      "confidence": 0,
+      "company_type": ""
+    },
+    {
+      "name": "Devoteam",
+      "domain": "devoteam.com",
+      "curated_class": "competitor",
+      "pred_class": "competitor",
+      "pred_icp": 0,
+      "confidence": 7,
+      "company_type": "system_integrator"
+    },
+    {
+      "name": "Infosys",
+      "domain": "infosys.com",
+      "curated_class": "competitor",
+      "pred_class": "competitor",
+      "pred_icp": 0,
+      "confidence": 7,
+      "company_type": "system_integrator"
+    },
+    {
+      "name": "Wipro",
+      "domain": "wipro.com",
+      "curated_class": "competitor",
+      "pred_class": "competitor",
+      "pred_icp": 0,
+      "confidence": 7,
+      "company_type": "system_integrator"
+    },
+    {
+      "name": "Talan",
+      "domain": "talan.com",
+      "curated_class": "competitor",
+      "pred_class": "competitor",
+      "pred_icp": 0,
+      "confidence": 7,
+      "company_type": "system_integrator"
+    },
+    {
+      "name": "SoftwareOne",
+      "domain": "softwareone.com",
+      "curated_class": "partner",
+      "pred_class": "lead",
+      "pred_icp": 7,
+      "confidence": 8,
+      "company_type": "software_vendor"
+    },
+    {
+      "name": "Insight Enterprises",
+      "domain": "insight.com",
+      "curated_class": "partner",
+      "pred_class": "competitor",
+      "pred_icp": 0,
+      "confidence": 7,
+      "company_type": "system_integrator"
+    },
+    {
+      "name": "Computacenter",
+      "domain": "computacenter.com",
+      "curated_class": "partner",
+      "pred_class": "competitor",
+      "pred_icp": 0,
+      "confidence": 8,
+      "company_type": "system_integrator"
+    },
+    {
+      "name": "Crayon",
+      "domain": "crayon.com",
+      "curated_class": "partner",
+      "pred_class": "noise",
+      "pred_icp": 0,
+      "confidence": 5,
+      "company_type": "other"
+    },
+    {
+      "name": "Rackspace",
+      "domain": "rackspace.com",
+      "curated_class": "partner",
+      "pred_class": "lead",
+      "pred_icp": 7,
+      "confidence": 7,
+      "company_type": "cloud_provider"
+    },
+    {
+      "name": "TechCrunch",
+      "domain": "techcrunch.com",
+      "curated_class": "noise",
+      "pred_class": "noise",
+      "pred_icp": 0,
+      "confidence": 7,
+      "company_type": "media"
+    },
+    {
+      "name": "Appvizer",
+      "domain": "appvizer.fr",
+      "curated_class": "noise",
+      "pred_class": "noise",
+      "pred_icp": 0,
+      "confidence": 7,
+      "company_type": "directory"
+    },
+    {
+      "name": "Clutch",
+      "domain": "clutch.co",
+      "curated_class": "noise",
+      "pred_class": "noise",
+      "pred_icp": 0,
+      "confidence": 3,
+      "company_type": "other"
+    },
+    {
+      "name": "G2",
+      "domain": "g2.com",
+      "curated_class": "noise",
+      "pred_class": "unknown",
+      "pred_icp": 0,
+      "confidence": 0,
+      "company_type": ""
+    },
+    {
+      "name": "Numeum",
+      "domain": "numeum.fr",
+      "curated_class": "noise",
+      "pred_class": "noise",
+      "pred_icp": 0,
+      "confidence": 7,
+      "company_type": "association"
+    },
+    {
+      "name": "BNP Paribas",
+      "domain": "bnpparibas.com",
+      "curated_class": "noise",
+      "pred_class": "noise",
+      "pred_icp": 0,
+      "confidence": 7,
+      "company_type": "bank"
+    },
+    {
+      "name": "Carrefour",
+      "domain": "carrefour.com",
+      "curated_class": "noise",
+      "pred_class": "noise",
+      "pred_icp": 0,
+      "confidence": 3,
+      "company_type": "ecommerce"
+    },
+    {
+      "name": "Siemens",
+      "domain": "siemens.com",
+      "curated_class": "noise",
+      "pred_class": "lead",
+      "pred_icp": 7,
+      "confidence": 7,
+      "company_type": "software_vendor"
+    },
+    {
+      "name": "Gartner",
+      "domain": "gartner.com",
+      "curated_class": "noise",
+      "pred_class": "noise",
+      "pred_icp": 0,
+      "confidence": 3,
+      "company_type": "consultancy"
+    },
+    {
+      "name": "Wikipedia",
+      "domain": "wikipedia.org",
+      "curated_class": "noise",
+      "pred_class": "noise",
+      "pred_icp": 0,
+      "confidence": 5,
+      "company_type": "media"
+    }
+  ]
+}

@@ -1,0 +1,194 @@
+{
+  "outbound": {
+    "n_sequences": 6,
+    "faithfulness": 0.7778,
+    "n_emails_judged": 18,
+    "diversity": {
+      "distinct_2": 0.9477,
+      "self_bleu": 0.1772
+    },
+    "quality_likert": {
+      "personalization": 4.167,
+      "relevance": 5.0,
+      "fluency": 4.833,
+      "cta": 4.0,
+      "overall": 4.5
+    },
+    "constraint_adherence": {
+      "rate": 1.0,
+      "emails": 18,
+      "clean": 18,
+      "violations": {
+        "word_cap": 0,
+        "banned_opener": 0,
+        "spam_word": 0,
+        "empty_subject": 0
+      }
+    }
+  },
+  "reply": {
+    "n": 11,
+    "accuracy": 0.8182,
+    "macro_f1": 0.7778,
+    "labels": [
+      "interested",
+      "meeting_booked",
+      "need_more_info",
+      "not_interested",
+      "objection",
+      "other",
+      "out_of_office",
+      "question",
+      "wrong_person"
+    ],
+    "confusion_matrix": [
+      [
+        2,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      ]
+    ],
+    "pairs": [
+      {
+        "gold": "interested",
+        "pred": "interested"
+      },
+      {
+        "gold": "meeting_booked",
+        "pred": "meeting_booked"
+      },
+      {
+        "gold": "objection",
+        "pred": "objection"
+      },
+      {
+        "gold": "question",
+        "pred": "question"
+      },
+      {
+        "gold": "not_interested",
+        "pred": "not_interested"
+      },
+      {
+        "gold": "need_more_info",
+        "pred": "need_more_info"
+      },
+      {
+        "gold": "out_of_office",
+        "pred": "out_of_office"
+      },
+      {
+        "gold": "wrong_person",
+        "pred": "wrong_person"
+      },
+      {
+        "gold": "other",
+        "pred": "question"
+      },
+      {
+        "gold": "interested",
+        "pred": "interested"
+      },
+      {
+        "gold": "objection",
+        "pred": "not_interested"
+      }
+    ]
+  },
+  "judge_model": "groq/llama-3.3-70b-versatile",
+  "generated": "2026-06-06 06:14:07"
+}

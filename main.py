@@ -6,7 +6,6 @@ Start with:
 
 Auth model:
     - /api/v1/auth/*   — public (register + login + me + setup-status)  rate-limited
-    - /webhook/*       — public (Basic-Auth from Postmark)
     - Everything else  — requires a valid Bearer JWT (get_current_user dependency)
 
 Hardening applied here (see api/middleware.py and services/*):
@@ -21,16 +20,18 @@ import logging
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 
 from api.dependencies import get_current_user
 from api.middleware import SecurityHeadersMiddleware, install_exception_handlers
-from api.routers import auth, campaigns, contacts, emails, metrics, notifications, sequences, webhooks
+from api.routers import auth, campaigns, contacts, emails, metrics, notifications, replies, sequences
+# webhooks router (Postmark) is not mounted — the project moved to IMAP polling
+# in services/sequence_sender2.py and services/sequence_sender_service.py was
+# deleted, leaving api/routers/webhooks.py with a stale import. The rate-limit
+# decorator stays on the file so the route is safe if/when re-enabled.
 from config.config import settings
-from services.audit_log import audit
-from services.rate_limit import limiter
+from services.rate_limit import limiter, rate_limit_exceeded_handler
 
 logging.basicConfig(
     level=logging.INFO,
@@ -43,24 +44,14 @@ app = FastAPI(
     description="AI-powered B2B outreach: campaign management, lead discovery, and automated email sequences.",
 )
 
-# ── Rate limiter ─────────────────────────────────────────────────────────────
+# ── Rate limiter (Redis-backed, audit-logged) ────────────────────────────────
+# The global default limit (RATE_LIMIT_GLOBAL env) applies to ALL routes
+# served through SlowAPIMiddleware. Stricter per-route limits are layered on
+# top via @limiter.limit(...) decorators in each router. /health is exempted
+# so liveness probes never trip the limiter.
 app.state.limiter = limiter
 app.add_middleware(SlowAPIMiddleware)
-
-
-@app.exception_handler(RateLimitExceeded)
-async def _rate_limited(request: Request, exc: RateLimitExceeded):
-    audit(
-        "rate_limit_hit",
-        path=request.url.path,
-        method=request.method,
-        ip=request.client.host if request.client else "?",
-        limit=str(exc.detail),
-    )
-    return JSONResponse(
-        status_code=429,
-        content={"detail": f"Too many requests — {exc.detail}. Please slow down."},
-    )
+app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)
 
 
 # ── Generic 500 handler (no stack traces in prod) ────────────────────────────
@@ -82,7 +73,6 @@ app.add_middleware(
 # ── Public routers ───────────────────────────────────────────────────────────
 
 app.include_router(auth.router, prefix="/api/v1/auth", tags=["Auth"])
-app.include_router(webhooks.router, prefix="/webhook", tags=["Webhooks"])
 
 # ── Protected routers ────────────────────────────────────────────────────────
 
@@ -94,8 +84,10 @@ app.include_router(emails.router, prefix="/api/v1/emails", tags=["Emails"], depe
 app.include_router(metrics.router, prefix="/api/v1/metrics", tags=["Metrics"], dependencies=_auth)
 app.include_router(contacts.router, prefix="/api/v1/contacts", tags=["Contacts"], dependencies=_auth)
 app.include_router(notifications.router, prefix="/api/v1/notifications", tags=["Notifications"], dependencies=_auth)
+app.include_router(replies.router, prefix="/api/v1/replies", tags=["Reply Approvals"], dependencies=_auth)
 
 
 @app.get("/health", tags=["Health"])
-def health():
+@limiter.exempt
+def health(request: Request):
     return {"status": "ok"}

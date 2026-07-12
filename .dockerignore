@@ -1,0 +1,43 @@
+# Heavy / irrelevant directories — keep the build context small.
+venv/
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local-only artefacts
+logs/
+chroma_db/
+*.log
+*.sqlite
+*.db
+
+# IDE
+.vscode/
+.idea/
+.cursor/
+.claude/
+
+# Git + docs you don't need at runtime
+.git/
+.gitignore
+*.md
+*.puml
+*.txt
+!requirements.txt
+
+# Secrets are injected via env_file at run time, not baked into the image.
+.env
+.env.local
+.env.*.local
+
+# Front-end source (if any) lives in a sibling dir; not part of the worker image
+front/
+node_modules/
+
+# OS noise
+.DS_Store
+Thumbs.db

@@ -16,11 +16,12 @@ from pydantic import BaseModel, Field
 class SequenceStatus:
     """Valid sequence status values"""
     DRAFT = "draft"
+    VALIDATED = "validated"
     ACTIVE = "active"
     COMPLETED = "completed"
     INTERRUPTED = "interrupted"
-    
-    VALID_STATUSES = [DRAFT, ACTIVE, COMPLETED, INTERRUPTED]
+
+    VALID_STATUSES = [DRAFT, VALIDATED, ACTIVE, COMPLETED, INTERRUPTED]
 
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -35,7 +36,7 @@ class SequenceCreate(BaseModel):
     quality_score: Optional[int] = Field(default=None, description="Quality score (0-100) - Optional")
     status: str = Field(
         default=SequenceStatus.DRAFT,
-        description="Sequence status (draft, active, completed, interrupted) - Default: draft"
+        description="Sequence status (draft, validated, active, completed, interrupted) - Default: draft"
     )
 
 
@@ -48,7 +49,7 @@ class SequenceUpdate(BaseModel):
     
     status: Optional[str] = Field(
         default=None,
-        description="Updated status (draft, active, completed, interrupted) - Optional"
+        description="Updated status (draft, validated, active, completed, interrupted) - Optional"
     )
     quality_score: Optional[int] = Field(default=None, description="Updated quality score (0-100) - Optional")
 
@@ -64,7 +65,7 @@ class Sequence(BaseModel):
     contact_id: int = Field(description="Contact ID (foreign key) - Reference to contacts.id_contact")
     campaign_id: str = Field(description="Campaign ID (foreign key) - Reference to campaigns.id_campaign")
     status: str = Field(
-        description="Sequence status: draft, active, completed, or interrupted"
+        description="Sequence status: draft, validated, active, completed, or interrupted"
     )
     quality_score: Optional[int] = Field(default=None, description="Quality score (0-100)")
     created_at: datetime = Field(description="Record creation timestamp")

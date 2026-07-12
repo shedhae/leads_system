@@ -1,0 +1,30 @@
+{
+  "metrics": {
+    "n_companies": 6,
+    "contacts": {
+      "total": 18,
+      "avg_per_company": 3.0,
+      "coverage_any_contact": 1.0,
+      "coverage_any_email": 1.0,
+      "precision_decision_maker": 1.0,
+      "n_judged": 18
+    },
+    "email": {
+      "produced": 18,
+      "valid": 18,
+      "validity_rate": 1.0,
+      "status_distribution": {
+        "generated": 3,
+        "verified": 15
+      }
+    },
+    "signals": {
+      "faithfulness": 0.8361,
+      "n_claims_judged": 122,
+      "companies_with_source": 6,
+      "source_coverage": 1.0
+    }
+  },
+  "judge_model": "groq/llama-3.3-70b-versatile",
+  "generated": "2026-06-06 05:51:40"
+}

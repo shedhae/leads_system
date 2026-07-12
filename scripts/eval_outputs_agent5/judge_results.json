@@ -1,0 +1,101 @@
+{
+  "judge_model": "groq/llama-3.3-70b-versatile",
+  "items": [
+    {
+      "fixture": "low_engagement",
+      "rep": 1,
+      "faithful": [
+        1,
+        0,
+        1,
+        1
+      ],
+      "usefulness": 5
+    },
+    {
+      "fixture": "low_engagement",
+      "rep": 2,
+      "faithful": [
+        1,
+        0,
+        1,
+        1
+      ],
+      "usefulness": 5
+    },
+    {
+      "fixture": "low_engagement",
+      "rep": 3,
+      "faithful": [
+        1,
+        0,
+        1,
+        1
+      ],
+      "usefulness": 4
+    },
+    {
+      "fixture": "healthy_csuite",
+      "rep": 1,
+      "faithful": [
+        1,
+        1,
+        1
+      ],
+      "usefulness": 5
+    },
+    {
+      "fixture": "healthy_csuite",
+      "rep": 2,
+      "faithful": [
+        1,
+        1,
+        1
+      ],
+      "usefulness": 5
+    },
+    {
+      "fixture": "healthy_csuite",
+      "rep": 3,
+      "faithful": [
+        1,
+        0,
+        1
+      ],
+      "usefulness": 4
+    },
+    {
+      "fixture": "persona_imbalance_weak_subjects",
+      "rep": 1,
+      "faithful": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "usefulness": 4
+    },
+    {
+      "fixture": "persona_imbalance_weak_subjects",
+      "rep": 2,
+      "faithful": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "usefulness": 4
+    },
+    {
+      "fixture": "persona_imbalance_weak_subjects",
+      "rep": 3,
+      "faithful": [
+        1,
+        1,
+        1,
+        0
+      ],
+      "usefulness": 4
+    }
+  ]
+}

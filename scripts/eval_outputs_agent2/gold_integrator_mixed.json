@@ -1,0 +1,216 @@
+{
+  "scenario": "integrator_mixed",
+  "judge_model": "groq/llama-3.3-70b-versatile",
+  "gold": [
+    {
+      "i": 1,
+      "judge_class": "lead",
+      "judge_icp": 7,
+      "reason": "Fintech platform"
+    },
+    {
+      "i": 2,
+      "judge_class": "lead",
+      "judge_icp": 7,
+      "reason": "Fintech platform"
+    },
+    {
+      "i": 3,
+      "judge_class": "lead",
+      "judge_icp": 7,
+      "reason": "Fintech platform"
+    },
+    {
+      "i": 4,
+      "judge_class": "lead",
+      "judge_icp": 7,
+      "reason": "CRM software"
+    },
+    {
+      "i": 5,
+      "judge_class": "lead",
+      "judge_icp": 10,
+      "reason": "CRM software"
+    },
+    {
+      "i": 6,
+      "judge_class": "lead",
+      "judge_icp": 10,
+      "reason": "Data platform"
+    },
+    {
+      "i": 7,
+      "judge_class": "lead",
+      "judge_icp": 10,
+      "reason": "Data platform"
+    },
+    {
+      "i": 8,
+      "judge_class": "lead",
+      "judge_icp": 10,
+      "reason": "Cybersecurity software"
+    },
+    {
+      "i": 9,
+      "judge_class": "lead",
+      "judge_icp": 10,
+      "reason": "Cybersecurity software"
+    },
+    {
+      "i": 10,
+      "judge_class": "lead",
+      "judge_icp": 10,
+      "reason": "Software platform"
+    },
+    {
+      "i": 11,
+      "judge_class": "competitor",
+      "judge_icp": 0,
+      "reason": "System integrator"
+    },
+    {
+      "i": 12,
+      "judge_class": "competitor",
+      "judge_icp": 0,
+      "reason": "System integrator"
+    },
+    {
+      "i": 13,
+      "judge_class": "competitor",
+      "judge_icp": 0,
+      "reason": "System integrator"
+    },
+    {
+      "i": 14,
+      "judge_class": "competitor",
+      "judge_icp": 0,
+      "reason": "System integrator"
+    },
+    {
+      "i": 15,
+      "judge_class": "competitor",
+      "judge_icp": 0,
+      "reason": "System integrator"
+    },
+    {
+      "i": 16,
+      "judge_class": "competitor",
+      "judge_icp": 0,
+      "reason": "System integrator"
+    },
+    {
+      "i": 17,
+      "judge_class": "competitor",
+      "judge_icp": 0,
+      "reason": "System integrator"
+    },
+    {
+      "i": 18,
+      "judge_class": "competitor",
+      "judge_icp": 0,
+      "reason": "System integrator"
+    },
+    {
+      "i": 19,
+      "judge_class": "competitor",
+      "judge_icp": 0,
+      "reason": "System integrator"
+    },
+    {
+      "i": 20,
+      "judge_class": "competitor",
+      "judge_icp": 0,
+      "reason": "System integrator"
+    },
+    {
+      "i": 21,
+      "judge_class": "partner",
+      "judge_icp": 0,
+      "reason": "Software licensing"
+    },
+    {
+      "i": 22,
+      "judge_class": "partner",
+      "judge_icp": 0,
+      "reason": "Software licensing"
+    },
+    {
+      "i": 23,
+      "judge_class": "partner",
+      "judge_icp": 0,
+      "reason": "IT services"
+    },
+    {
+      "i": 24,
+      "judge_class": "partner",
+      "judge_icp": 0,
+      "reason": "IT services"
+    },
+    {
+      "i": 25,
+      "judge_class": "partner",
+      "judge_icp": 0,
+      "reason": "Cloud services"
+    },
+    {
+      "i": 26,
+      "judge_class": "noise",
+      "judge_icp": 0,
+      "reason": "Media outlet"
+    },
+    {
+      "i": 27,
+      "judge_class": "noise",
+      "judge_icp": 0,
+      "reason": "Comparison site"
+    },
+    {
+      "i": 28,
+      "judge_class": "noise",
+      "judge_icp": 0,
+      "reason": "Review site"
+    },
+    {
+      "i": 29,
+      "judge_class": "noise",
+      "judge_icp": 0,
+      "reason": "Review site"
+    },
+    {
+      "i": 30,
+      "judge_class": "noise",
+      "judge_icp": 0,
+      "reason": "Unknown"
+    },
+    {
+      "i": 31,
+      "judge_class": "noise",
+      "judge_icp": 0,
+      "reason": "End-user enterprise"
+    },
+    {
+      "i": 32,
+      "judge_class": "noise",
+      "judge_icp": 0,
+      "reason": "End-user enterprise"
+    },
+    {
+      "i": 33,
+      "judge_class": "noise",
+      "judge_icp": 0,
+      "reason": "End-user enterprise"
+    },
+    {
+      "i": 34,
+      "judge_class": "noise",
+      "judge_icp": 0,
+      "reason": "Market research firm"
+    },
+    {
+      "i": 35,
+      "judge_class": "noise",
+      "judge_icp": 0,
+      "reason": "Online encyclopedia"
+    }
+  ]
+}

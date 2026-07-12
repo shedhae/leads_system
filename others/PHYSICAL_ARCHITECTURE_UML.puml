@@ -1,0 +1,271 @@
+@startuml Lead_Engagement_System_Physical_Architecture
+!define DIRECTION top to bottom
+title Lead Engagement System - Physical Architecture Diagram
+skinparam backgroundColor #FEFEFE
+skinparam componentStyle uml2
+skinparam handwritten false
+skinparam defaultFontName Courier
+
+' Define custom colors for academic style
+skinparam component {
+    BackgroundColor #E8F4F8
+    BorderColor #0066CC
+    ArrowColor #333333
+}
+
+skinparam package {
+    BackgroundColor #F0F0F0
+    BorderColor #333333
+}
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' CLIENT TIER (Presentation Layer)
+' ═══════════════════════════════════════════════════════════════════════════════
+
+package "CLIENT_TIER <<tier>>" #F0F8FF {
+    node "User_Browser" as client <<device>> {
+        component "React_Frontend" as frontend
+        component "Authentication_Module" as auth_client
+    }
+}
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' APPLICATION TIER (Business Logic Layer)
+' ═══════════════════════════════════════════════════════════════════════════════
+
+package "APPLICATION_TIER <<tier>>" #E8F4F8 {
+    node "FastAPI_Server" as app_server <<application>> {
+        component "HTTP_Router" as router
+        component "Auth_Service" as auth_svc
+        component "Campaign_Service" as campaign_svc
+        component "Contact_Service" as contact_svc
+        component "Sequence_Service" as sequence_svc
+        component "Metrics_Service" as metrics_svc
+        component "Request_Validator" as validator
+        component "Error_Handler" as error_handler
+    }
+    
+    node "Agent_Engine" as agent_server <<application>> {
+        component "LangGraph_Orchestrator" as orchestrator
+        component "Agent_1_Collector" as agent1
+        component "Agent_2_Scraper" as agent2
+        component "Agent_3_Enricher" as agent3
+        component "Agent_4_Copywriter" as agent4
+        component "Agent_5_Analyzer" as agent5
+    }
+    
+    node "Service_Layer" as services <<application>> {
+        component "Search_Service" as search_svc
+        component "Scrape_Service" as scrape_svc
+        component "LinkedIn_Service" as linkedin_svc
+        component "Contact_Enrichment_Service" as enrichment_svc
+        component "Mail_Service" as mail_svc
+        component "Metrics_Compute_Service" as metrics_compute
+    }
+}
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' DATA TIER (Persistence Layer)
+' ═══════════════════════════════════════════════════════════════════════════════
+
+package "DATA_TIER <<tier>>" #F0F8E8 {
+    node "Database_Server" as db_server <<database>> {
+        database "PostgreSQL_DB" as postgres {
+            component "Campaign_Schema" as campaign_table
+            component "Company_Schema" as company_table
+            component "Contact_Schema" as contact_table
+            component "Sequence_Schema" as sequence_table
+            component "Email_Schema" as email_table
+            component "User_Schema" as user_table
+            component "Metrics_Schema" as metrics_table
+            component "Insights_Schema" as insights_table
+        }
+    }
+}
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' EXTERNAL SERVICES TIER (Third-Party APIs)
+' ═══════════════════════════════════════════════════════════════════════════════
+
+package "EXTERNAL_SERVICES_TIER <<tier>>" #FFE8E8 {
+    node "Tavily_Server" as tavily <<external>> {
+        component "Web_Search_API" as tavily_search
+        component "Content_Extraction_API" as tavily_extract
+    }
+    
+    node "OpenRouter_Server" as openrouter <<external>> {
+        component "Qwen_LLM_API" as qwen_api
+    }
+    
+    node "Apify_Server" as apify <<external>> {
+        component "LinkedIn_Scraper_Actor" as apify_linkedin
+        component "Generic_Scraper_Actor" as apify_generic
+    }
+    
+    node "Hunter_Server" as hunter <<external>> {
+        component "Email_Finder_API" as hunter_api
+    }
+    
+    node "Abstract_Server" as abstract <<external>> {
+        component "Email_Validation_API" as abstract_api
+    }
+    
+    node "Ollama_Server" as ollama <<external>> {
+        component "Local_LLM_Fallback" as ollama_llm
+    }
+}
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' CACHE & QUEUE TIER (Optional Infrastructure)
+' ═══════════════════════════════════════════════════════════════════════════════
+
+package "INFRASTRUCTURE_TIER <<tier>>" #F8F0E8 {
+    node "Cache_Server" as cache <<infrastructure>> {
+        component "Redis_Cache" as redis
+    }
+    
+    node "Message_Queue" as queue <<infrastructure>> {
+        component "Celery_Broker" as celery
+    }
+}
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' CONNECTIONS & COMMUNICATION PATTERNS
+' ═══════════════════════════════════════════════════════════════════════════════
+
+' Client to Application Tier
+client --> app_server: HTTP/REST\n(JWT Auth)
+client --> agent_server: WebSocket\n(Job Status)
+
+' FastAPI Internal Communication
+router --> auth_svc
+router --> campaign_svc
+router --> contact_svc
+router --> sequence_svc
+router --> metrics_svc
+router --> validator
+router --> error_handler
+
+' FastAPI to Services
+campaign_svc -.-> services: delegates\ndata processing
+contact_svc -.-> services
+sequence_svc -.-> services
+metrics_svc --> metrics_compute
+
+' Agent Orchestration
+app_server --> orchestrator: trigger\nbackground_task
+orchestrator --> agent1
+agent1 --> agent2
+agent2 --> agent3
+agent3 --> agent4
+agent4 --> agent5
+
+' Agents to Services
+agent1 --> search_svc: search queries
+agent2 --> scrape_svc: scrape content
+agent3 --> linkedin_svc: LinkedIn data
+agent3 --> enrichment_svc: enrich contacts
+agent4 --> mail_svc: validate emails
+agent5 --> metrics_compute: compute metrics
+
+' Application to Database
+app_server --> postgres: JDBC/SQL\n(READ/WRITE)
+services --> postgres: ORM queries\n(READ/WRITE)
+agent_server --> postgres: SQLAlchemy\n(READ/WRITE)
+
+' Services to External APIs
+search_svc --> tavily_search: HTTP/REST
+search_svc --> tavily_extract
+scrape_svc --> tavily_extract
+scrape_svc --> apify_generic
+
+linkedin_svc --> tavily_search
+linkedin_svc --> apify_linkedin
+
+enrichment_svc --> tavily_search
+enrichment_svc --> hunter_api
+enrichment_svc --> abstract_api
+enrichment_svc --> apify_linkedin
+
+agent1 --> qwen_api: LLM inference\n(OpenRouter)
+agent2 --> qwen_api
+agent3 --> qwen_api
+agent4 --> qwen_api
+agent5 --> qwen_api
+
+' Fallback to Ollama
+qwen_api -.-> ollama_llm: fallback\n(if timeout)
+agent1 -.-> ollama_llm
+agent2 -.-> ollama_llm
+agent3 -.-> ollama_llm
+agent4 -.-> ollama_llm
+agent5 -.-> ollama_llm
+
+' Cache Integration (optional)
+app_server -.-> redis: cache queries
+services -.-> redis
+
+' Queue Integration (optional)
+app_server -.-> celery: async tasks
+orchestrator -.-> celery
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' LEGEND & ANNOTATIONS
+' ═══════════════════════════════════════════════════════════════════════════════
+
+note right of client
+    **CLIENT TIER**
+    • Browser-based Frontend
+    • WebSocket for real-time updates
+    • JWT Token Authentication
+end note
+
+note right of app_server
+    **APPLICATION TIER**
+    • FastAPI REST API Server
+    • Request validation & routing
+    • Error handling middleware
+    • Rate limiting & security headers
+end note
+
+note right of agent_server
+    **AGENTS LAYER**
+    • LangGraph workflow orchestrator
+    • 5-stage agent pipeline
+    • Async background processing
+    • State management
+end note
+
+note right of services
+    **SERVICE LAYER**
+    • Business logic abstraction
+    • External API integration
+    • Data transformation
+    • Tool layer for agents
+end note
+
+note right of postgres
+    **DATA TIER**
+    • PostgreSQL relational DB
+    • SQLAlchemy ORM mapping
+    • ACID transactions
+    • Foreign key constraints
+end note
+
+note right of tavily
+    **EXTERNAL SERVICES**
+    • Tavily: Web search & extraction
+    • OpenRouter: LLM (Qwen) inference
+    • Apify: Web scraping actors
+    • Hunter.io: Email finding
+    • Abstract: Email validation
+    • Ollama: Local LLM fallback
+end note
+
+note bottom of client
+    Communication Patterns:
+    —— Synchronous (HTTP/JDBC)
+    -.-> Asynchronous/Fallback
+end note
+
+@enduml

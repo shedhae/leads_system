@@ -1,0 +1,186 @@
+{
+  "campaign": "endclient_manufacturing_germany",
+  "judge_model": "groq/llama-3.3-70b-versatile",
+  "labels": [
+    {
+      "i": 1,
+      "relevant": 0,
+      "reason": "Software vendor"
+    },
+    {
+      "i": 2,
+      "relevant": 0,
+      "reason": "Staffing solutions"
+    },
+    {
+      "i": 3,
+      "relevant": 1,
+      "reason": "IT services"
+    },
+    {
+      "i": 4,
+      "relevant": 0,
+      "reason": "News outlet"
+    },
+    {
+      "i": 5,
+      "relevant": 0,
+      "reason": "News outlet"
+    },
+    {
+      "i": 6,
+      "relevant": 0,
+      "reason": "Government agency"
+    },
+    {
+      "i": 7,
+      "relevant": 0,
+      "reason": "Information website"
+    },
+    {
+      "i": 8,
+      "relevant": 0,
+      "reason": "Market research"
+    },
+    {
+      "i": 9,
+      "relevant": 0,
+      "reason": "Market research"
+    },
+    {
+      "i": 10,
+      "relevant": 0,
+      "reason": "Comparison website"
+    },
+    {
+      "i": 11,
+      "relevant": 0,
+      "reason": "Comparison website"
+    },
+    {
+      "i": 12,
+      "relevant": 0,
+      "reason": "Market research"
+    },
+    {
+      "i": 13,
+      "relevant": 0,
+      "reason": "Market research"
+    },
+    {
+      "i": 14,
+      "relevant": 0,
+      "reason": "Not a company"
+    },
+    {
+      "i": 15,
+      "relevant": 0,
+      "reason": "Government agency"
+    },
+    {
+      "i": 16,
+      "relevant": 0,
+      "reason": "Market research"
+    },
+    {
+      "i": 17,
+      "relevant": 1,
+      "reason": "IT services"
+    },
+    {
+      "i": 18,
+      "relevant": 1,
+      "reason": "Manufacturing"
+    },
+    {
+      "i": 19,
+      "relevant": 0,
+      "reason": "Comparison website"
+    },
+    {
+      "i": 20,
+      "relevant": 0,
+      "reason": "Job portal"
+    },
+    {
+      "i": 21,
+      "relevant": 0,
+      "reason": "Research institute"
+    },
+    {
+      "i": 22,
+      "relevant": 0,
+      "reason": "Market research"
+    },
+    {
+      "i": 23,
+      "relevant": 0,
+      "reason": "Market research"
+    },
+    {
+      "i": 24,
+      "relevant": 0,
+      "reason": "Not a fit"
+    },
+    {
+      "i": 25,
+      "relevant": 0,
+      "reason": "Comparison website"
+    },
+    {
+      "i": 26,
+      "relevant": 0,
+      "reason": "Comparison website"
+    },
+    {
+      "i": 27,
+      "relevant": 0,
+      "reason": "Information website"
+    },
+    {
+      "i": 28,
+      "relevant": 0,
+      "reason": "Association"
+    },
+    {
+      "i": 29,
+      "relevant": 0,
+      "reason": "Association"
+    },
+    {
+      "i": 30,
+      "relevant": 0,
+      "reason": "Government agency"
+    },
+    {
+      "i": 31,
+      "relevant": 0,
+      "reason": "News outlet"
+    },
+    {
+      "i": 32,
+      "relevant": 1,
+      "reason": "Manufacturing"
+    },
+    {
+      "i": 33,
+      "relevant": 0,
+      "reason": "News outlet"
+    },
+    {
+      "i": 34,
+      "relevant": 0,
+      "reason": "News outlet"
+    },
+    {
+      "i": 35,
+      "relevant": 0,
+      "reason": "News outlet"
+    },
+    {
+      "i": 36,
+      "relevant": 1,
+      "reason": "Manufacturing"
+    }
+  ]
+}

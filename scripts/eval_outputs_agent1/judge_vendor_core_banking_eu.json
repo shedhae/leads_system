@@ -1,0 +1,206 @@
+{
+  "campaign": "vendor_core_banking_eu",
+  "judge_model": "groq/llama-3.3-70b-versatile",
+  "labels": [
+    {
+      "i": 1,
+      "relevant": 0,
+      "reason": "Not a company"
+    },
+    {
+      "i": 2,
+      "relevant": 1,
+      "reason": "Fits ICP"
+    },
+    {
+      "i": 3,
+      "relevant": 1,
+      "reason": "Fits ICP"
+    },
+    {
+      "i": 4,
+      "relevant": 1,
+      "reason": "Fits ICP"
+    },
+    {
+      "i": 5,
+      "relevant": 0,
+      "reason": "Not a company"
+    },
+    {
+      "i": 6,
+      "relevant": 0,
+      "reason": "Wrong industry"
+    },
+    {
+      "i": 7,
+      "relevant": 0,
+      "reason": "Wrong industry"
+    },
+    {
+      "i": 8,
+      "relevant": 0,
+      "reason": "Not a company"
+    },
+    {
+      "i": 9,
+      "relevant": 0,
+      "reason": "Research/Advisory"
+    },
+    {
+      "i": 10,
+      "relevant": 0,
+      "reason": "Wrong industry"
+    },
+    {
+      "i": 11,
+      "relevant": 1,
+      "reason": "Fits ICP"
+    },
+    {
+      "i": 12,
+      "relevant": 0,
+      "reason": "Research/Advisory"
+    },
+    {
+      "i": 13,
+      "relevant": 1,
+      "reason": "Fits ICP"
+    },
+    {
+      "i": 14,
+      "relevant": 0,
+      "reason": "Wrong industry"
+    },
+    {
+      "i": 15,
+      "relevant": 1,
+      "reason": "Fits ICP"
+    },
+    {
+      "i": 16,
+      "relevant": 1,
+      "reason": "Fits ICP"
+    },
+    {
+      "i": 17,
+      "relevant": 0,
+      "reason": "Wrong industry"
+    },
+    {
+      "i": 18,
+      "relevant": 0,
+      "reason": "Wrong industry"
+    },
+    {
+      "i": 19,
+      "relevant": 0,
+      "reason": "Not a company"
+    },
+    {
+      "i": 20,
+      "relevant": 0,
+      "reason": "Wrong industry"
+    },
+    {
+      "i": 21,
+      "relevant": 1,
+      "reason": "Fits ICP"
+    },
+    {
+      "i": 22,
+      "relevant": 1,
+      "reason": "Fits ICP"
+    },
+    {
+      "i": 23,
+      "relevant": 1,
+      "reason": "Fits ICP"
+    },
+    {
+      "i": 24,
+      "relevant": 0,
+      "reason": "Event/Conference"
+    },
+    {
+      "i": 25,
+      "relevant": 1,
+      "reason": "Fits ICP"
+    },
+    {
+      "i": 26,
+      "relevant": 0,
+      "reason": "Wrong industry"
+    },
+    {
+      "i": 27,
+      "relevant": 0,
+      "reason": "Research/Advisory"
+    },
+    {
+      "i": 28,
+      "relevant": 0,
+      "reason": "Media/Content"
+    },
+    {
+      "i": 29,
+      "relevant": 1,
+      "reason": "Fits ICP"
+    },
+    {
+      "i": 30,
+      "relevant": 0,
+      "reason": "Wrong industry"
+    },
+    {
+      "i": 31,
+      "relevant": 0,
+      "reason": "Wrong industry"
+    },
+    {
+      "i": 32,
+      "relevant": 1,
+      "reason": "Fits ICP"
+    },
+    {
+      "i": 33,
+      "relevant": 0,
+      "reason": "Wrong industry"
+    },
+    {
+      "i": 34,
+      "relevant": 0,
+      "reason": "Research/Advisory"
+    },
+    {
+      "i": 35,
+      "relevant": 0,
+      "reason": "Wrong industry"
+    },
+    {
+      "i": 36,
+      "relevant": 0,
+      "reason": "Not a company"
+    },
+    {
+      "i": 37,
+      "relevant": 0,
+      "reason": "Not a company"
+    },
+    {
+      "i": 38,
+      "relevant": 0,
+      "reason": "Not a company"
+    },
+    {
+      "i": 39,
+      "relevant": 0,
+      "reason": "Not a company"
+    },
+    {
+      "i": 40,
+      "relevant": 0,
+      "reason": "Not a company"
+    }
+  ]
+}

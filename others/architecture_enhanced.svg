@@ -1,0 +1,209 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2000 1200" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arr" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#475569"/>
+    </marker>
+    <marker id="arrAmber" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#d97706"/>
+    </marker>
+    <marker id="arrIndigo" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L8,3 L0,6 Z" fill="#6366f1"/>
+    </marker>
+  </defs>
+
+  <rect x="0" y="0" width="2000" height="1200" fill="#ffffff"/>
+  <text x="40" y="48" font-size="30" font-weight="700" fill="#0f172a">Enhanced Logical Architecture — Lead Engagement System</text>
+  <text x="40" y="78" font-size="16" fill="#64748b">Request-time generation pipeline (top) + asynchronous runtime layer for sending &amp; reply loop (bottom, Celery + Redis)</text>
+
+  <!-- ============ MAIN BAND CONTAINERS ============ -->
+  <!-- Frontend -->
+  <rect x="30" y="110" width="240" height="650" rx="16" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6 5"/>
+  <text x="150" y="138" font-size="17" font-weight="700" fill="#0f172a" text-anchor="middle">Frontend — Next.js</text>
+
+  <!-- FastAPI -->
+  <rect x="320" y="110" width="210" height="650" rx="16" fill="#fef2f2" stroke="#fecaca" stroke-width="2" stroke-dasharray="6 5"/>
+  <text x="425" y="138" font-size="17" font-weight="700" fill="#ef4444" text-anchor="middle">FastAPI</text>
+
+  <!-- AI Orchestration -->
+  <rect x="580" y="110" width="280" height="650" rx="16" fill="#eef2ff" stroke="#c7d2fe" stroke-width="2" stroke-dasharray="6 5"/>
+  <text x="720" y="132" font-size="17" font-weight="700" fill="#6366f1" text-anchor="middle">AI Orchestration Layer</text>
+  <text x="720" y="152" font-size="13" fill="#818cf8" text-anchor="middle">LangGraph</text>
+
+  <!-- Service Layer -->
+  <rect x="910" y="110" width="210" height="650" rx="16" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="2" stroke-dasharray="6 5"/>
+  <text x="1015" y="138" font-size="17" font-weight="700" fill="#10b981" text-anchor="middle">Service Layer</text>
+
+  <!-- External Services -->
+  <rect x="1170" y="110" width="230" height="650" rx="16" fill="#f5f3ff" stroke="#ddd6fe" stroke-width="2" stroke-dasharray="6 5"/>
+  <text x="1285" y="138" font-size="17" font-weight="700" fill="#8b5cf6" text-anchor="middle">External Services</text>
+
+  <!-- Data layer -->
+  <rect x="1650" y="350" width="310" height="170" rx="16" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2" stroke-dasharray="6 5"/>
+  <text x="1805" y="378" font-size="15" font-weight="700" fill="#475569" text-anchor="middle">DATA MANAGEMENT LAYER</text>
+  <rect x="1680" y="395" width="250" height="100" rx="12" fill="#0f172a"/>
+  <text x="1805" y="438" font-size="18" font-weight="700" fill="#ffffff" text-anchor="middle">Relational Database</text>
+  <text x="1805" y="462" font-size="14" fill="#94a3b8" text-anchor="middle">PostgreSQL</text>
+
+  <!-- ===== Frontend inner ===== -->
+  <g font-size="14" fill="#1e293b" text-anchor="middle">
+    <rect x="55" y="200" width="190" height="80" rx="10" fill="#fff" stroke="#94a3b8"/>
+    <text x="150" y="234">Campaign</text><text x="150" y="254">Management UI</text>
+    <rect x="55" y="320" width="190" height="80" rx="10" fill="#fff" stroke="#94a3b8"/>
+    <text x="150" y="354">Sequence</text><text x="150" y="374">Monitoring UI</text>
+    <rect x="55" y="440" width="190" height="80" rx="10" fill="#fff" stroke="#94a3b8"/>
+    <text x="150" y="474">Analytics</text><text x="150" y="494">Dashboard</text>
+  </g>
+
+  <!-- ===== FastAPI inner ===== -->
+  <g font-size="14" fill="#1e293b" text-anchor="middle">
+    <rect x="340" y="220" width="170" height="80" rx="10" fill="#fff" stroke="#f87171"/>
+    <text x="425" y="254">REST API</text><text x="425" y="274">Controllers</text>
+    <rect x="340" y="350" width="170" height="80" rx="10" fill="#fff" stroke="#f87171"/>
+    <text x="425" y="384">Auth &amp;</text><text x="425" y="404">Authorization</text>
+    <rect x="340" y="480" width="170" height="80" rx="10" fill="#fff" stroke="#f87171"/>
+    <text x="425" y="514">Security</text><text x="425" y="534">Middleware</text>
+  </g>
+
+  <!-- ===== AI Orchestration inner (6 boxes) ===== -->
+  <g font-size="13.5" fill="#1e293b" text-anchor="middle">
+    <rect x="605" y="172" width="230" height="62" rx="10" fill="#fff" stroke="#818cf8"/>
+    <text x="720" y="208" font-weight="600">Orchestrator</text>
+
+    <rect x="605" y="244" width="230" height="62" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="2"/>
+    <text x="720" y="270" font-weight="600">Agent 5: Analyzer</text><text x="720" y="290" font-size="12" fill="#64748b">metrics + feedback loop</text>
+
+    <rect x="605" y="316" width="230" height="62" rx="10" fill="#fff" stroke="#818cf8"/>
+    <text x="720" y="342" font-weight="600">Agent 1: Collector</text><text x="720" y="362" font-size="12" fill="#64748b">company discovery</text>
+
+    <rect x="605" y="388" width="230" height="62" rx="10" fill="#fff" stroke="#818cf8"/>
+    <text x="720" y="414" font-weight="600">Agent 2: Scraper / Classifier</text><text x="720" y="434" font-size="12" fill="#64748b">lead / competitor / partner / noise</text>
+
+    <rect x="605" y="460" width="230" height="62" rx="10" fill="#fff" stroke="#818cf8"/>
+    <text x="720" y="486" font-weight="600">Agent 3: Contact Enricher</text><text x="720" y="506" font-size="12" fill="#64748b">signals + contacts (DB write)</text>
+
+    <rect x="605" y="532" width="230" height="62" rx="10" fill="#fff" stroke="#818cf8"/>
+    <text x="720" y="558" font-weight="600">Agent 4: Copywriter</text><text x="720" y="578" font-size="12" fill="#64748b">3-email sequences (draft)</text>
+  </g>
+  <!-- feedback loop arrow Agent4 -> Agent5 -->
+  <path d="M605,563 C575,563 575,275 605,275" fill="none" stroke="#6366f1" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrIndigo)"/>
+  <text x="566" y="420" font-size="11" fill="#6366f1" text-anchor="middle" transform="rotate(-90 566 420)">feedback (proven strategies)</text>
+
+  <!-- ===== Service inner ===== -->
+  <g font-size="13.5" fill="#1e293b" text-anchor="middle">
+    <rect x="935" y="200" width="160" height="74" rx="10" fill="#fff" stroke="#34d399"/>
+    <text x="1015" y="242">auth_service</text>
+    <rect x="935" y="296" width="160" height="74" rx="10" fill="#fff" stroke="#34d399"/>
+    <text x="1015" y="332">enrichment</text><text x="1015" y="352">services</text>
+    <rect x="935" y="392" width="160" height="74" rx="10" fill="#fff" stroke="#34d399"/>
+    <text x="1015" y="428">mailing</text><text x="1015" y="448">services</text>
+    <rect x="935" y="488" width="160" height="74" rx="10" fill="#fff" stroke="#34d399"/>
+    <text x="1015" y="524">metrics /</text><text x="1015" y="544">analytics</text>
+  </g>
+
+  <!-- ===== External inner ===== -->
+  <g font-size="13.5" fill="#1e293b" text-anchor="middle">
+    <rect x="1195" y="180" width="180" height="64" rx="10" fill="#fff" stroke="#a78bfa"/>
+    <text x="1285" y="217">LLM Providers</text>
+    <rect x="1195" y="262" width="180" height="64" rx="10" fill="#fff" stroke="#a78bfa"/>
+    <text x="1285" y="299">Tavily Search API</text>
+    <rect x="1195" y="344" width="180" height="64" rx="10" fill="#fff" stroke="#a78bfa"/>
+    <text x="1285" y="381">Apify Scraping API</text>
+    <rect x="1195" y="426" width="180" height="64" rx="10" fill="#fff" stroke="#a78bfa"/>
+    <text x="1285" y="463">Hunter / Abstract</text>
+    <rect x="1195" y="508" width="180" height="64" rx="10" fill="#fff" stroke="#8b5cf6" stroke-width="2"/>
+    <text x="1285" y="545">SMTP / IMAP</text>
+  </g>
+
+  <!-- ===== main flow arrows ===== -->
+  <g stroke="#475569" stroke-width="2.5" fill="none" marker-end="url(#arr)">
+    <line x1="270" y1="430" x2="318" y2="430"/>
+    <line x1="530" y1="430" x2="578" y2="430"/>
+    <line x1="860" y1="430" x2="908" y2="430"/>
+    <line x1="1120" y1="430" x2="1168" y2="430"/>
+  </g>
+  <g font-size="12" fill="#64748b" text-anchor="middle">
+    <text x="294" y="420">HTTP</text>
+    <text x="554" y="420">invoke</text>
+    <text x="884" y="420">use</text>
+    <text x="1144" y="420">call</text>
+  </g>
+  <!-- service -> DB read/write -->
+  <path d="M1120,500 C1500,500 1450,445 1648,445" fill="none" stroke="#475569" stroke-width="2.5" marker-end="url(#arr)"/>
+  <text x="1500" y="470" font-size="12" fill="#64748b" text-anchor="middle">read / write</text>
+
+  <!-- ============ NEW: ASYNC RUNTIME LAYER ============ -->
+  <rect x="320" y="830" width="1640" height="300" rx="18" fill="#fffbeb" stroke="#f59e0b" stroke-width="2.5" stroke-dasharray="8 5"/>
+  <text x="345" y="868" font-size="19" font-weight="700" fill="#b45309">Asynchronous Runtime Layer — Celery + Redis</text>
+  <text x="345" y="892" font-size="13" fill="#a16207">Decoupled from the request path · driven by admin approval · handles sequence sending &amp; the inbound reply loop</text>
+  <rect x="1640" y="846" width="300" height="34" rx="8" fill="#fef3c7" stroke="#f59e0b"/>
+  <text x="1790" y="869" font-size="13" font-weight="700" fill="#b45309" text-anchor="middle">NEW — missing in original</text>
+
+  <g text-anchor="middle">
+    <!-- Redis -->
+    <rect x="360" y="935" width="220" height="150" rx="12" fill="#fff" stroke="#f59e0b" stroke-width="2"/>
+    <text x="470" y="985" font-size="16" font-weight="700" fill="#b91c1c">Redis</text>
+    <text x="470" y="1012" font-size="12.5" fill="#475569">Celery broker / queue</text>
+    <text x="470" y="1032" font-size="12.5" fill="#475569">JWT blacklist</text>
+    <text x="470" y="1052" font-size="12.5" fill="#475569">rate-limit storage</text>
+
+    <!-- Celery Worker -->
+    <rect x="640" y="935" width="250" height="150" rx="12" fill="#fff" stroke="#f59e0b" stroke-width="2"/>
+    <text x="765" y="985" font-size="16" font-weight="700" fill="#0f172a">Celery Worker</text>
+    <text x="765" y="1014" font-size="12.5" fill="#475569">send_email_task</text>
+    <text x="765" y="1034" font-size="12.5" fill="#475569">send_response_email_task</text>
+    <text x="765" y="1054" font-size="12.5" fill="#475569">scrub_outbound_email (gate)</text>
+
+    <!-- Celery Beat -->
+    <rect x="940" y="935" width="250" height="150" rx="12" fill="#fff" stroke="#f59e0b" stroke-width="2"/>
+    <text x="1065" y="985" font-size="16" font-weight="700" fill="#0f172a">Celery Beat</text>
+    <text x="1065" y="1014" font-size="12.5" fill="#475569">poll_imap_replies</text>
+    <text x="1065" y="1034" font-size="12.5" fill="#475569">cleanup_stuck_emails</text>
+    <text x="1065" y="1054" font-size="12.5" fill="#475569">(scheduler / beat)</text>
+
+    <!-- Reply pipeline -->
+    <rect x="1240" y="935" width="300" height="150" rx="12" fill="#fff" stroke="#f59e0b" stroke-width="2"/>
+    <text x="1390" y="985" font-size="16" font-weight="700" fill="#0f172a">process_reply (7 steps)</text>
+    <text x="1390" y="1014" font-size="12.5" fill="#475569">match reply → interrupt seq</text>
+    <text x="1390" y="1034" font-size="12.5" fill="#475569">Agent 4 reply draft (intent)</text>
+    <text x="1390" y="1054" font-size="12.5" fill="#475569">→ AWAITING_APPROVAL</text>
+
+    <!-- Admin approval -->
+    <rect x="1600" y="960" width="300" height="100" rx="12" fill="#fef3c7" stroke="#d97706" stroke-width="2"/>
+    <text x="1750" y="1000" font-size="15" font-weight="700" fill="#b45309">Admin Approval</text>
+    <text x="1750" y="1026" font-size="12.5" fill="#92400e">validate / start / approve reply</text>
+    <text x="1750" y="1046" font-size="12.5" fill="#92400e">human-in-the-loop gate</text>
+  </g>
+
+  <!-- runtime broker links -->
+  <g stroke="#d97706" stroke-width="2" fill="none" marker-end="url(#arrAmber)" stroke-dasharray="5 4">
+    <line x1="580" y1="995" x2="638" y2="995"/>
+    <line x1="580" y1="1025" x2="938" y2="1025"/>
+  </g>
+  <text x="610" y="985" font-size="11" fill="#d97706" text-anchor="middle">broker</text>
+
+  <!-- DB -> worker (draft/validated sequences) -->
+  <path d="M1805,495 C1805,700 765,720 765,933" fill="none" stroke="#d97706" stroke-width="2.5" marker-end="url(#arrAmber)"/>
+  <text x="1040" y="712" font-size="12.5" fill="#b45309" text-anchor="middle">draft / validated sequences + pending emails</text>
+
+  <!-- worker -> SMTP (send) -->
+  <path d="M810,933 C900,800 1180,720 1255,574" fill="none" stroke="#d97706" stroke-width="2.5" marker-end="url(#arrAmber)"/>
+  <text x="1110" y="775" font-size="12" fill="#b45309" text-anchor="middle">send (SMTP)</text>
+
+  <!-- IMAP -> beat (poll) -->
+  <path d="M1315,574 C1240,760 1120,800 1090,933" fill="none" stroke="#d97706" stroke-width="2.5" marker-end="url(#arrAmber)"/>
+  <text x="1255" y="775" font-size="12" fill="#b45309" text-anchor="middle">poll replies (IMAP)</text>
+
+  <!-- reply pipeline -> Agent 4 (feedback up) -->
+  <path d="M1390,933 C1390,640 835,640 837,594" fill="none" stroke="#6366f1" stroke-width="2.5" stroke-dasharray="6 4" marker-end="url(#arrIndigo)"/>
+  <text x="1130" y="632" font-size="12.5" fill="#6366f1" text-anchor="middle">reply draft request → Agent 4</text>
+
+  <!-- legend -->
+  <g font-size="13" fill="#475569">
+    <rect x="40" y="1150" width="26" height="3" fill="#475569"/>
+    <text x="76" y="1156">request-time flow</text>
+    <rect x="240" y="1149" width="26" height="4" fill="#d97706"/>
+    <text x="276" y="1156">async runtime (Celery/Redis)</text>
+    <rect x="520" y="1149" width="26" height="4" fill="#6366f1"/>
+    <text x="556" y="1156">AI feedback loop</text>
+  </g>
+</svg>

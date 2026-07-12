@@ -1,0 +1,95 @@
+{
+  "judge_model": "groq/llama-3.3-70b-versatile",
+  "items": [
+    {
+      "company": "Temenos",
+      "contact": "Rohit Chauhan",
+      "faithful": [
+        1,
+        0,
+        1
+      ],
+      "quality": {
+        "personalization": 4,
+        "relevance": 5,
+        "fluency": 5,
+        "cta": 4
+      }
+    },
+    {
+      "company": "Mambu",
+      "contact": "Vijay Chakravarthy",
+      "faithful": [
+        1,
+        0,
+        1
+      ],
+      "quality": {
+        "personalization": 4,
+        "relevance": 5,
+        "fluency": 5,
+        "cta": 4
+      }
+    },
+    {
+      "company": "Backbase",
+      "contact": "Greg Fahy",
+      "faithful": [
+        1,
+        1,
+        1
+      ],
+      "quality": {
+        "personalization": 4,
+        "relevance": 5,
+        "fluency": 4,
+        "cta": 4
+      }
+    },
+    {
+      "company": "CrowdStrike",
+      "contact": "Dan K.",
+      "faithful": [
+        1,
+        1,
+        1
+      ],
+      "quality": {
+        "personalization": 4,
+        "relevance": 5,
+        "fluency": 5,
+        "cta": 4
+      }
+    },
+    {
+      "company": "Snowflake",
+      "contact": "Sreedhar Rao",
+      "faithful": [
+        1,
+        0,
+        1
+      ],
+      "quality": {
+        "personalization": 4,
+        "relevance": 5,
+        "fluency": 5,
+        "cta": 4
+      }
+    },
+    {
+      "company": "SoftwareOne",
+      "contact": "Alex Galbraith",
+      "faithful": [
+        1,
+        0,
+        1
+      ],
+      "quality": {
+        "personalization": 5,
+        "relevance": 5,
+        "fluency": 5,
+        "cta": 4
+      }
+    }
+  ]
+}

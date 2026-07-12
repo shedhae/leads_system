@@ -9,6 +9,9 @@ from typing import Optional, List
 from sqlalchemy.orm import Session
 
 from db.models.campaign import Campaign as CampaignModel
+from db.models.company import Company as CompanyModel
+from db.models.contact import Contact as ContactModel
+from db.models.sequence import Sequence as SequenceModel
 from db.schemas.campaign import Campaign, CampaignCreate, CampaignUpdate, ICPConfig
 from db.database import SessionLocal
 
@@ -290,12 +293,20 @@ def launch_campaign(campaign_id: str, db: Optional[Session] = None) -> Optional[
 
 def delete_campaign(campaign_id: str, db: Optional[Session] = None) -> bool:
     """
-    Delete a campaign.
-    
+    Delete a campaign and everything it owns.
+
+    Cascade:
+        - The campaign's sequences, their emails and replies are removed via the
+          ORM relationship cascade on Campaign.sequences.
+        - campaign_metrics / campaign_insights rows are removed via their FK cascade.
+        - Companies discovered for this campaign are deleted ONLY when they are
+          not shared with another campaign; their contacts (and any remaining
+          sequences for those contacts) are deleted alongside them.
+
     Args:
         campaign_id: Campaign ID to delete
         db: Database session (auto-created if not provided)
-    
+
     Returns:
         True if deleted, False if not found
     """
@@ -303,19 +314,58 @@ def delete_campaign(campaign_id: str, db: Optional[Session] = None) -> bool:
     if db is None:
         db = SessionLocal()
         should_close = True
-    
+
     try:
         campaign_db = db.query(CampaignModel).filter(
             CampaignModel.id_campaign == campaign_id
         ).first()
-        
+
         if not campaign_db:
             return False
-        
+
+        # Companies linked to this campaign that are NOT shared with any other
+        # campaign — those are safe to delete entirely.
+        exclusive_company_ids = [
+            company.id_company
+            for company in campaign_db.companies
+            if all(c.id_campaign == campaign_id for c in company.campaigns)
+        ]
+
+        # Delete the campaign first: ORM cascade removes its sequences → emails →
+        # replies, and clears the campaign_companies association rows.
         db.delete(campaign_db)
+        db.flush()
+
+        if exclusive_company_ids:
+            contact_ids = [
+                row.id_contact
+                for row in db.query(ContactModel.id_contact)
+                .filter(ContactModel.id_company.in_(exclusive_company_ids))
+                .all()
+            ]
+            if contact_ids:
+                # Remove any sequences still referencing these contacts
+                # (cascades their emails + replies), then the contacts.
+                orphan_sequences = (
+                    db.query(SequenceModel)
+                    .filter(SequenceModel.contact_id.in_(contact_ids))
+                    .all()
+                )
+                for sequence in orphan_sequences:
+                    db.delete(sequence)
+                db.flush()
+
+                db.query(ContactModel).filter(
+                    ContactModel.id_company.in_(exclusive_company_ids)
+                ).delete(synchronize_session=False)
+
+            db.query(CompanyModel).filter(
+                CompanyModel.id_company.in_(exclusive_company_ids)
+            ).delete(synchronize_session=False)
+
         db.commit()
         return True
-    
+
     finally:
         if should_close:
             db.close()

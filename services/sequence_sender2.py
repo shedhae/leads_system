@@ -68,9 +68,11 @@ from db.database import SessionLocal
 from db.models.campaign import Campaign as CampaignModel
 from db.models.company import Company as CompanyModel
 from db.models.contact import Contact as ContactModel
-from db.models.email import Email as EmailModel
+from db.models.email import Email as EmailModel, EmailStatus
 from db.models.email_reply import EmailReply as EmailReplyModel
 from db.models.sequence import Sequence as SequenceModel
+from services.audit_log import audit
+from services.output_guard import scrub_outbound_email
 
 logger = logging.getLogger(__name__)
 
@@ -323,8 +325,8 @@ def start_sequence(sequence_id: int) -> dict:
         seq = db.query(SequenceModel).filter(SequenceModel.id == sequence_id).first()
         if not seq:
             return {"ok": False, "error": "sequence_not_found"}
-        if seq.status != "draft":
-            return {"ok": False, "error": f"sequence_already_{seq.status}"}
+        if seq.status != "validated":
+            return {"ok": False, "error": f"sequence_not_validated_status_{seq.status}"}
 
         emails = (
             db.query(EmailModel)
@@ -482,6 +484,28 @@ def send_email_task(self, email_id: int) -> dict:
         email.updated_at      = now
         db.commit()
 
+        # LLM05 — scrub the drip email at the SMTP boundary too. Drip bodies
+        # come from Agent 4 generation at sequence creation time but the admin
+        # may have edited them via PATCH /emails/{id}. Fail closed if the
+        # final bytes contain leaks or credentials.
+        scrub = scrub_outbound_email(email.subject, email.body, context="drip_send")
+        if scrub.block_send:
+            email.status        = EmailStatus.FAILED
+            email.is_processing = False
+            email.updated_at    = datetime.now(timezone.utc)
+            db.commit()
+            audit(
+                "drip_send_blocked_by_scrubber",
+                email_id=email_id,
+                sequence_id=seq.id,
+                issue_count=len(scrub.issues),
+            )
+            logger.error(
+                "Drip email send blocked by output scrubber — email_id=%d, issues=%d",
+                email_id, len(scrub.issues),
+            )
+            return {"ok": False, "error": "blocked_by_output_scrubber"}
+
         # Drip-sequence emails are standalone — In-Reply-To intentionally omitted.
         # It is only set in send_response_email_task (Agent 4 replies).
         sender_domain = settings.SENDER_EMAIL.split("@")[-1]
@@ -490,8 +514,8 @@ def send_email_task(self, email_id: int) -> dict:
 
         success = _send_via_smtp(
             to=contact.mail_address,
-            subject=email.subject,
-            body=email.body,
+            subject=scrub.subject,
+            body=scrub.body,
             message_id=message_id,
             in_reply_to=None,
         )
@@ -705,13 +729,34 @@ def send_response_email_task(self, email_id: int) -> dict:
         email.updated_at      = now
         db.commit()
 
+        # Final LLM05 scrub at the SMTP boundary. If the admin somehow edited
+        # the body to reintroduce a leak/credential, fail closed before bytes
+        # leave the building.
+        scrub = scrub_outbound_email(email.subject, email.body, context="reply_send")
+        if scrub.block_send:
+            email.status        = EmailStatus.REJECTED
+            email.is_processing = False
+            email.updated_at    = datetime.now(timezone.utc)
+            db.commit()
+            audit(
+                "reply_send_blocked_by_scrubber",
+                email_id=email_id,
+                sequence_id=seq.id,
+                issue_count=len(scrub.issues),
+            )
+            logger.error(
+                "Response send blocked by output scrubber — email_id=%d, issues=%d",
+                email_id, len(scrub.issues),
+            )
+            return {"ok": False, "error": "blocked_by_output_scrubber"}
+
         sender_domain = settings.SENDER_EMAIL.split("@")[-1]
         message_id    = f"<{uuid.uuid4().hex}@{sender_domain}>"
 
         success = _send_via_smtp(
             to=contact.mail_address,
-            subject=email.subject,
-            body=email.body,
+            subject=scrub.subject,
+            body=scrub.body,
             message_id=message_id,
             in_reply_to=email.in_reply_to_message_id,  # client's SMTP Message-ID
         )
@@ -891,15 +936,51 @@ def process_reply(imap_msg: dict) -> dict:
             )
             return {"ok": False, "error": "agent4_failed"}
 
-        # Step 7a — persist the response email row
+        # Step 6b — advance contact status from the detected reply intent.
+        # The intent reflects what the prospect actually said, so we update the
+        # contact now — independently of whether the drafted reply is later
+        # approved/sent. Intents without a clear lifecycle meaning (question,
+        # objection, need_more_info, out_of_office, wrong_person, other) leave
+        # the contact on "replied". Committed by the db.commit() below.
+        intent = (response.get("intent") or "").strip().lower()
+        intent_to_status = {
+            "interested":     "interested",
+            "meeting_booked": "meeting_booked",
+            "not_interested": "not_interested",
+        }
+        new_status = intent_to_status.get(intent)
+        current_status = getattr(contact.status, "value", contact.status) if contact else None
+        if contact and new_status and current_status != new_status:
+            logger.info(
+                "process_reply: advancing contact %d status %s → %s (intent=%s)",
+                contact.id_contact, contact.status, new_status, intent,
+            )
+            contact.status     = new_status
+            contact.updated_at = datetime.now(timezone.utc)
+
+        # Step 7a — LLM05 output scrubber: scan Agent 4 output for system-prompt
+        # leakage, credentials, HTML, or excessive URLs BEFORE we persist it.
+        scrub = scrub_outbound_email(
+            response["subject"], response["body"], context="reply",
+        )
+
+        # Step 7b — persist the response email in AWAITING_APPROVAL (LLM06
+        # human-in-the-loop). The admin must validate (and optionally edit)
+        # the generated reply in the dashboard before it is sent. If the
+        # scrubber blocked the message, persist it as REJECTED with a tag so
+        # the admin can still see what the model produced but cannot approve
+        # it without an explicit edit first.
         now = datetime.now(timezone.utc)
+        initial_status = (
+            EmailStatus.REJECTED if scrub.block_send else EmailStatus.AWAITING_APPROVAL
+        )
         response_email = EmailModel(
             sequence_id=sequence_id,
-            subject=response["subject"],
-            body=response["body"],
-            status="pending",
+            subject=scrub.subject,
+            body=scrub.body,
+            status=initial_status,
             delay_days=0,
-            scheduled_at=now,
+            scheduled_at=None,  # send time is decided at approval
             in_reply_to_message_id=reply.thread_id,  # client's SMTP Message-ID
             created_at=now,
             updated_at=now,
@@ -909,12 +990,25 @@ def process_reply(imap_msg: dict) -> dict:
         db.refresh(response_email)
         response_email_id = response_email.id
 
-        # Step 7b — dispatch immediate SMTP send
-        send_response_email_task.apply_async(args=[response_email_id])
+        audit(
+            "reply_response_generated",
+            reply_id=reply_id,
+            sequence_id=sequence_id,
+            response_email_id=response_email_id,
+            intent=response.get("intent"),
+            status=initial_status.value,
+            scrub_issues=len(scrub.issues),
+            scrub_blocked=scrub.block_send,
+        )
 
+        # NOTE: send_response_email_task is NO LONGER dispatched here. The admin
+        # explicitly approves the reply via POST /api/v1/replies/{id}/approve,
+        # which is the only path that may schedule the SMTP send.
         logger.info(
-            "Response orchestrated — reply_id=%d → response_email_id=%d, intent=%s",
-            reply_id, response_email_id, response.get("intent"),
+            "Response queued for approval — reply_id=%d → response_email_id=%d, "
+            "intent=%s, status=%s, scrub_issues=%d",
+            reply_id, response_email_id,
+            response.get("intent"), initial_status.value, len(scrub.issues),
         )
 
         return {
@@ -923,6 +1017,9 @@ def process_reply(imap_msg: dict) -> dict:
             "sequence_id": sequence_id,
             "response_email_id": response_email_id,
             "intent": response.get("intent"),
+            "status": initial_status.value,
+            "scrub_blocked": scrub.block_send,
+            "scrub_issues": scrub.issues,
         }
 
     finally:
@@ -954,9 +1051,12 @@ def poll_imap_replies() -> dict:
     skipped   = 0
     errors    = 0
 
-    # agent4_failed is non-retryable via IMAP re-mark: the recovery path in
-    # process_reply handles retries on the next poll via the duplicate check.
-    _benign_errors = {"original_email_not_found", "no_in_reply_to", "duplicate", "agent4_failed"}
+    # Only truly benign outcomes are marked SEEN. agent4_failed used to be in
+    # this set, which silently stranded replies (EmailReply was created but no
+    # response email ever generated). Now treated as retryable: the message is
+    # re-marked UNSEEN and process_reply's duplicate-recovery path re-runs
+    # steps 6-7 on the next poll.
+    _benign_errors = {"original_email_not_found", "no_in_reply_to", "duplicate"}
 
     for msg in messages:
         try:

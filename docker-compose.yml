@@ -1,3 +1,24 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# docker-compose for Lead Engagement System
+#
+# What this brings up:
+#   redis          — Celery broker + JWT blacklist + rate-limit storage
+#   celery-worker  — runs send_email_task / send_response_email_task /
+#                    poll_imap_replies / cleanup_stuck_emails
+#   celery-beat    — schedules poll_imap_replies + cleanup_stuck_emails per
+#                    services/sequence_sender2.py:celery_app.conf.beat_schedule
+#
+# Postgres is assumed to be running EXTERNALLY (separate compose / on the host).
+# The worker reaches it via DATABASE_URL — see the host.docker.internal note
+# below if Postgres lives outside this compose project.
+#
+# Usage:
+#   docker compose up -d redis                # if you only want Redis
+#   docker compose up -d                      # bring up everything
+#   docker compose logs -f celery-worker      # tail the worker
+#   docker compose restart celery-beat        # bounce the scheduler
+# ─────────────────────────────────────────────────────────────────────────────
+
 services:
   redis:
     image: redis:7-alpine
@@ -6,6 +27,86 @@ services:
     restart: unless-stopped
     volumes:
       - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+
+  celery-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: lead-engagement-system:latest
+    command: celery -A services.sequence_sender2 worker --loglevel=info --concurrency=2
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      # Override the .env values that point at localhost — inside the docker
+      # network we reach Redis via the service name. Local uvicorn still uses
+      # the localhost URL from .env.
+      REDIS_URL: redis://redis:6379/0
+      # Postgres is on the host (separate compose) — Docker Desktop on
+      # Windows/Mac maps the host to host.docker.internal. Linux uses the
+      # extra_hosts entry below. Set DATABASE_URL_DOCKER in .env (same shape
+      # as DATABASE_URL but with host.docker.internal). Keeps credentials in
+      # the gitignored .env, never inline here.
+      DATABASE_URL: ${DATABASE_URL_DOCKER}
+      # Make Python output unbuffered so `docker compose logs` shows lines live.
+      PYTHONUNBUFFERED: "1"
+      # Ensure imports resolve from /app whatever the entrypoint cwd is.
+      PYTHONPATH: /app
+    volumes:
+      # Source mount in dev = no rebuild required for code changes.
+      # Comment this out for production builds where the COPY in the Dockerfile
+      # is the source of truth.
+      - .:/app
+      - worker_logs:/app/logs
+    # Linux hosts need this line to reach a Postgres running on the host.
+    # Docker Desktop (Win/Mac) provides host.docker.internal automatically.
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  celery-beat:
+    image: lead-engagement-system:latest
+    # Reuses the same image as the worker — make sure celery-worker is built
+    # first (or run `docker compose build` once).
+    command: celery -A services.sequence_sender2 beat --loglevel=info
+    restart: unless-stopped
+    depends_on:
+      redis:
+        condition: service_healthy
+      celery-worker:
+        condition: service_started
+    env_file:
+      - .env
+    environment:
+      # Override the .env values that point at localhost — inside the docker
+      # network we reach Redis via the service name. Local uvicorn still uses
+      # the localhost URL from .env.
+      REDIS_URL: redis://redis:6379/0
+      # Rewrite DATABASE_URL on the fly so the container points at the host's
+      # Postgres while .env keeps using localhost for local uvicorn. The
+      # ${DATABASE_URL:-...} chain reads the host's env (set from .env via
+      # docker compose) and swaps localhost → host.docker.internal.
+      # Set DATABASE_URL_DOCKER in .env — same shape as DATABASE_URL but with
+      # host.docker.internal instead of localhost. Keeps credentials out of
+      # this file. Example .env entry:
+      #   DATABASE_URL_DOCKER=postgresql://<user>:<pass>@host.docker.internal:5433/leads_db
+      DATABASE_URL: ${DATABASE_URL_DOCKER}
+      PYTHONUNBUFFERED: "1"
+      PYTHONPATH: /app
+    volumes:
+      - .:/app
+      - beat_data:/app/.celerybeat   # persists last-run timestamps
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
 
 volumes:
   redis_data:
+  worker_logs:
+  beat_data:

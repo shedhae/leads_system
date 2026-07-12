@@ -1,0 +1,507 @@
+@startuml Lead_Engagement_System_Class_Diagram
+!define DIRECTION top to bottom
+title Lead Engagement System - Class Diagram (Physical Architecture)
+skinparam backgroundColor #FEFEFE
+skinparam classBorderColor #0066CC
+skinparam classBackgroundColor #E8F4F8
+skinparam classArrowColor #333333
+skinparam handwritten false
+skinparam defaultFontName Courier
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' DATA MODELS (ORM Layer)
+' ═══════════════════════════════════════════════════════════════════════════════
+
+package "Data_Models" #F0F8E8 {
+    
+    class User {
+        -id: int
+        -email: str
+        -hashed_password: str
+        -full_name: str
+        -is_active: bool
+        -created_at: datetime
+        ---
+        +authenticate(): bool
+        +to_dict(): dict
+    }
+    
+    class Campaign {
+        -id_campaign: str
+        -user_id: int
+        -service: str
+        -description: str
+        -status: str
+        -created_at: datetime
+        -launched_at: datetime
+        ---
+        +launch(): None
+        +get_metrics(): dict
+        +get_sequences(): List[Sequence]
+    }
+    
+    class Company {
+        -id_company: int
+        -domain: str
+        -name: str
+        -country: str
+        -industry: str
+        -description: str
+        -linkedin_url: str
+        -classification: str
+        -icp_score: int
+        ---
+        +to_state(): CompanyState
+        +is_lead(): bool
+    }
+    
+    class Contact {
+        -id_contact: int
+        -id_company: int
+        -name: str
+        -title: str
+        -email: str
+        -linkedin_url: str
+        -status: str
+        ---
+        +has_valid_email(): bool
+        +to_state(): ContactState
+    }
+    
+    class Sequence {
+        -id: int
+        -id_contact: int
+        -id_campaign: str
+        -status: str
+        -quality_score: int
+        -created_at: datetime
+        ---
+        +add_email(email): None
+        +get_emails(): List[Email]
+        +to_dict(): dict
+    }
+    
+    class Email {
+        -id: int
+        -sequence_id: int
+        -step: int
+        -subject: str
+        -body: str
+        -status: str
+        -sent_at: datetime
+        ---
+        +is_valid(): bool
+        +get_word_count(): int
+    }
+    
+    class CampaignMetrics {
+        -id_campaign: str
+        -total_companies: int
+        -total_contacts: int
+        -total_sent: int
+        -total_opened: int
+        -total_replied: int
+        -open_rate: float
+        -reply_rate: float
+        ---
+        +compute(): None
+        +to_dict(): dict
+    }
+    
+    class CampaignInsights {
+        -id: int
+        -id_campaign: str
+        -problems: List[str]
+        -insights: List[str]
+        -recommendations: List[str]
+        -created_at: datetime
+        ---
+        +validate(): bool
+    }
+    
+    ' Relationships
+    User "1" --> "many" Campaign: creates
+    Campaign "1" --> "many" Company: contains
+    Campaign "1" --> "many" Sequence: has
+    Campaign "1" --> "1" CampaignMetrics: tracks
+    Campaign "1" --> "1" CampaignInsights: generates
+    Company "1" --> "many" Contact: has
+    Contact "1" --> "many" Sequence: participates_in
+    Sequence "1" --> "many" Email: contains
+}
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' STATE MODELS (Graph State)
+' ═══════════════════════════════════════════════════════════════════════════════
+
+package "State_Models" #F8F0E8 {
+    
+    class GraphState {
+        -campaigns: List[Campaign]
+        -companies: List[CompanyState]
+        -classified_companies: List[CompanyState]
+        -enriched_companies: List[CompanyState]
+        -sequences: List[Sequence]
+        -messages: List[dict]
+        ---
+        +build(): GraphState
+        +to_dict(): dict
+    }
+    
+    class CompanyState {
+        -name: str
+        -domain: str
+        -country: str
+        -industry: str
+        -linkedin_url: str
+        -classification: str
+        -icp_score: int
+        -personalization: PersonalizationState
+        -contacts: List[ContactState]
+        ---
+        +add_contact(): None
+        +merge_enrichment(): None
+    }
+    
+    class ContactState {
+        -name: str
+        -title: str
+        -email: str
+        -linkedin_url: str
+        -title_score: float
+        ---
+        +is_decision_maker(): bool
+        +to_dict(): dict
+    }
+    
+    class PersonalizationState {
+        -best_hook: str
+        -recent_signals: List[str]
+        -pain_points: List[str]
+        -strategic_focus: List[str]
+        -hiring_signals: List[str]
+        -email_angles: List[str]
+        ---
+        +has_rich_signals(): bool
+        +get_signal_count(): int
+    }
+    
+    ' Relationships
+    GraphState "1" --> "many" CompanyState: contains
+    CompanyState "1" --> "1" PersonalizationState: has
+    CompanyState "1" --> "many" ContactState: contains
+}
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' SERVICE INTERFACES & IMPLEMENTATIONS
+' ═══════════════════════════════════════════════════════════════════════════════
+
+package "Services" #E8F4F8 {
+    
+    interface "<<interface>>\nISearchService" as ISearch {
+        +search_companies(query): List[dict]
+        +extract_content(urls): List[str]
+    }
+    
+    class SearchService {
+        -tavily_client: TavilyClient
+        ---
+        +search_companies(): List[dict]
+        +extract_content(): List[str]
+        -_normalize_url(): str
+    }
+    
+    interface "<<interface>>\nIContactService" as IContact {
+        +discover_contacts(): List[dict]
+        +find_emails(): List[str]
+        +validate_email(): bool
+    }
+    
+    class ContactService {
+        -tavily_client: TavilyClient
+        -hunter_api_key: str
+        -abstract_api_key: str
+        ---
+        +discover_contacts(): List[dict]
+        +find_emails(): List[str]
+        +validate_email(): bool
+    }
+    
+    interface "<<interface>>\nILLMService" as ILLM {
+        +invoke(prompt): str
+        +stream(prompt): Iterator[str]
+    }
+    
+    class LLMService {
+        -provider: ILLMProvider
+        ---
+        +invoke(): str
+        +get_tokens_used(): int
+        -_build_provider(): ILLMProvider
+    }
+    
+    interface "<<interface>>\nIMailService" as IMail {
+        +validate_email_content(email): dict
+        +assess_quality(sequence): dict
+    }
+    
+    class MailService {
+        ---
+        +validate_email_content(): dict
+        +assess_quality(): dict
+        +create_sequence_object(): dict
+    }
+    
+    SearchService ..|> ISearch
+    ContactService ..|> IContact
+    LLMService ..|> ILLM
+    MailService ..|> IMail
+}
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' LLM PROVIDERS
+' ═══════════════════════════════════════════════════════════════════════════════
+
+package "LLM_Providers" #FFE8E8 {
+    
+    interface "<<interface>>\nILLMProvider" as IProvider {
+        +invoke(prompt): str
+        +stream(prompt): Iterator[str]
+    }
+    
+    class OpenRouterProvider {
+        -api_key: str
+        -base_url: str
+        -model: str
+        ---
+        +invoke(): str
+        +stream(): Iterator[str]
+    }
+    
+    class OllamaProvider {
+        -base_url: str
+        -model: str
+        ---
+        +invoke(): str
+        +stream(): Iterator[str]
+    }
+    
+    class LLMFactory {
+        ---
+        +create_provider(): ILLMProvider
+        -_create_openrouter(): OpenRouterProvider
+        -_create_ollama(): OllamaProvider
+    }
+    
+    OpenRouterProvider ..|> IProvider
+    OllamaProvider ..|> IProvider
+    LLMFactory --> IProvider: creates
+}
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' AGENT PIPELINE
+' ═══════════════════════════════════════════════════════════════════════════════
+
+package "Agent_Pipeline" #F8F0F0 {
+    
+    abstract class Agent {
+        #name: str
+        #llm: ILLMService
+        ---
+        +run(state): GraphState
+        #{abstract}execute(): dict
+        #_log(): None
+    }
+    
+    class Agent1_Collector {
+        -search_service: ISearchService
+        ---
+        +execute(): dict
+        -_phase0_translate(): dict
+        -_search_companies(): List[dict]
+    }
+    
+    class Agent2_Scraper {
+        -scrape_service: ScrapeService
+        ---
+        +execute(): dict
+        -_classify_companies(): List[dict]
+    }
+    
+    class Agent3_Enricher {
+        -linkedin_service: LinkedInService
+        -contact_service: IContactService
+        ---
+        +execute(): dict
+        -_find_linkedin_urls(): dict
+        -_scrape_posts(): List[str]
+    }
+    
+    class Agent4_Copywriter {
+        -mail_service: IMailService
+        ---
+        +execute(): dict
+        -_generate_sequence(): dict
+        -_get_role_profile(): dict
+    }
+    
+    class Agent5_Analyzer {
+        -metrics_service: MetricsService
+        ---
+        +execute(): dict
+        -_extract_insights(): dict
+    }
+    
+    class Orchestrator {
+        -workflow: LangGraph
+        -agents: List[Agent]
+        ---
+        +run_pipeline(): GraphState
+        -_build_workflow(): None
+    }
+    
+    Agent <|-- Agent1_Collector
+    Agent <|-- Agent2_Scraper
+    Agent <|-- Agent3_Enricher
+    Agent <|-- Agent4_Copywriter
+    Agent <|-- Agent5_Analyzer
+    
+    Orchestrator "1" --> "many" Agent: orchestrates
+    Agent1_Collector --> Agent2_Scraper: chains_to
+    Agent2_Scraper --> Agent3_Enricher: chains_to
+    Agent3_Enricher --> Agent4_Copywriter: chains_to
+    Agent4_Copywriter --> Agent5_Analyzer: chains_to
+}
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' API LAYER
+' ═══════════════════════════════════════════════════════════════════════════════
+
+package "API_Layer" #E0E8FF {
+    
+    class FastAPIApp {
+        -app: FastAPI
+        -limiter: RateLimiter
+        ---
+        +start(): None
+        +register_routes(): None
+    }
+    
+    class CampaignRouter {
+        ---
+        +create_campaign(): Campaign
+        +launch_campaign(): None
+        +get_metrics(): dict
+    }
+    
+    class AuthRouter {
+        ---
+        +register(): User
+        +login(): dict
+        +verify_token(): bool
+    }
+    
+    class SequenceRouter {
+        ---
+        +get_sequences(): List[Sequence]
+        +get_sequence_detail(): Sequence
+    }
+    
+    FastAPIApp "1" --> "many" CampaignRouter: routes
+    FastAPIApp "1" --> "many" AuthRouter: routes
+    FastAPIApp "1" --> "many" SequenceRouter: routes
+    CampaignRouter --> Orchestrator: triggers_on_launch
+}
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' REPOSITORY PATTERN
+' ═══════════════════════════════════════════════════════════════════════════════
+
+package "Repository_Pattern" #E8F4F8 {
+    
+    interface "<<interface>>\nIRepository<T>" as IRepo {
+        +read(id): T
+        +write(entity): T
+        +update(entity): T
+        +delete(id): bool
+        +query(filter): List[T]
+    }
+    
+    class CampaignRepository {
+        -session: Session
+        ---
+        +read(): Campaign
+        +write(): Campaign
+        +query(): List[Campaign]
+    }
+    
+    class CompanyRepository {
+        -session: Session
+        ---
+        +read(): Company
+        +write(): Company
+    }
+    
+    class SequenceRepository {
+        -session: Session
+        ---
+        +read(): Sequence
+        +write(): Sequence
+    }
+    
+    CampaignRepository ..|> IRepo
+    CompanyRepository ..|> IRepo
+    SequenceRepository ..|> IRepo
+}
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' INTEGRATION RELATIONSHIPS
+' ═══════════════════════════════════════════════════════════════════════════════
+
+SearchService --> ISearch
+ContactService --> IContact
+LLMService --> ILLM
+MailService --> IMail
+
+Agent1_Collector --> SearchService
+Agent2_Scraper --> SearchService
+Agent3_Enricher --> LinkedInService
+Agent3_Enricher --> ContactService
+
+Agent1_Collector --> LLMService
+Agent2_Scraper --> LLMService
+Agent3_Enricher --> LLMService
+Agent4_Copywriter --> LLMService
+Agent5_Analyzer --> LLMService
+
+Agent1_Collector --> CampaignRepository
+Agent2_Scraper --> CompanyRepository
+Agent3_Enricher --> CompanyRepository
+Agent4_Copywriter --> SequenceRepository
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' NOTES
+' ═══════════════════════════════════════════════════════════════════════════════
+
+note bottom of GraphState
+    **State Container**
+    Immutable state object passed through pipeline
+    Each agent: reads input + writes output
+    Final state: all results + metadata
+end note
+
+note right of Agent
+    **Agent Pattern**
+    Abstract base: common interface
+    Derived: Agent1-5 implement execute()
+    Orchestrator: chains agents + state management
+end note
+
+note right of LLMFactory
+    **Factory Pattern**
+    Creates appropriate LLM provider
+    Handles fallback logic (Qwen → Ollama)
+    Abstracts provider selection
+end note
+
+@enduml

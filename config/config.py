@@ -67,6 +67,10 @@ class Settings(BaseSettings):
 
     class Config:
         env_file = ".env"
+        # Allow unknown env vars (e.g. DATABASE_URL_DOCKER, used only by
+        # docker-compose to rewrite the DB host for containers — not consumed
+        # by the Python app).
+        extra = "ignore"
 
 settings = Settings()
 

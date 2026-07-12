@@ -6,7 +6,7 @@ Endpoints:
   POST   /campaigns                   create a new campaign
   GET    /campaigns/{id}              get campaign details
   PATCH  /campaigns/{id}              update a pending campaign (ICP + service + description)
-  DELETE /campaigns/{id}              delete a pending campaign
+  DELETE /campaigns/{id}              delete a campaign (cascades companies/contacts/sequences/emails)
   POST   /campaigns/{id}/launch       launch → runs agent pipeline in background
   GET    /campaigns/{id}/stats        engagement statistics
   GET    /campaigns/{id}/metrics      pre-computed metrics from campaign_metrics table
@@ -16,13 +16,25 @@ Endpoints:
 from __future__ import annotations
 
 import logging
-from typing import Optional, List
+from typing import Annotated, Optional, List, Literal
 
-from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Path, Query, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+# Fail-fast input validation — reject obviously malformed IDs and statuses at
+# the FastAPI layer so they never reach the ORM. ORM queries are already
+# parameterised (no SQLi); this is defense-in-depth against bogus traffic.
+CampaignIdT = Annotated[
+    str,
+    Path(pattern=r"^camp_[a-f0-9]{6,32}$", description="Campaign ID (camp_<hex>)"),
+]
+CampaignStatus = Literal["pending", "launched"]
+
 from api.dependencies import get_db
+from services.rate_limit import LAUNCH_LIMIT, limiter
 from db.Crud.campaign import (
     create_campaign,
     get_campaign,
@@ -101,13 +113,14 @@ class SequenceSummary(BaseModel):
 
 class ContactSummary(BaseModel):
     """A contact within a company (response shape for companies endpoint)."""
-    id:            int
-    name:          str
-    title:         Optional[str] = None
-    email:         Optional[str] = None
-    linkedin_url:  Optional[str] = None
-    status:        str
-    sequence_id:   Optional[int] = None  # the sequence for this contact in THIS campaign
+    id:               int
+    name:             str
+    title:            Optional[str] = None
+    email:            Optional[str] = None
+    linkedin_url:     Optional[str] = None
+    email_confidence: Optional[int] = None  # 0-100 reliability (NULL = not verified)
+    status:           str
+    sequence_id:      Optional[int] = None  # the sequence for this contact in THIS campaign
 
 
 class CompanyWithContacts(BaseModel):
@@ -177,7 +190,7 @@ def _run_pipeline_background(campaign_id: str) -> None:
 
 @router.get("", response_model=List[Campaign], summary="List campaigns")
 def list_campaigns_endpoint(
-    status: Optional[str] = Query(
+    status: Optional[CampaignStatus] = Query(
         default=None,
         description="Filter by status: pending | launched",
     ),
@@ -281,24 +294,24 @@ def delete_campaign_endpoint(
     db: Session = Depends(get_db),
 ):
     """
-    Delete a campaign. Only **pending** campaigns can be deleted.
-    Returns 400 if launched (to prevent accidental deletion of active outreach).
+    Delete a campaign regardless of its status.
+
+    This is an admin action: the campaign and everything it owns is removed —
+    its sequences, emails and replies, plus the companies discovered for it
+    (when not shared with another campaign) and those companies' contacts.
     """
     existing = get_campaign(campaign_id, db=db)
     if not existing:
         raise HTTPException(status_code=404, detail="Campaign not found")
-    if existing.status != "pending":
-        raise HTTPException(
-            status_code=400,
-            detail=f"Cannot delete a campaign with status '{existing.status}'.",
-        )
 
     delete_campaign(campaign_id, db=db)
 
 
 @router.post("/{campaign_id}/launch", response_model=Campaign, summary="Launch campaign")
+@limiter.limit(LAUNCH_LIMIT)  # expensive op (spawns 4-agent pipeline) — strict cap
 def launch_campaign_endpoint(
-    campaign_id: str,
+    request: Request,
+    campaign_id: CampaignIdT,
     background_tasks: BackgroundTasks,
     db: Session = Depends(get_db),
 ):
@@ -325,7 +338,10 @@ def launch_campaign_endpoint(
     launched = launch_campaign(campaign_id, db=db)
     background_tasks.add_task(_run_pipeline_background, campaign_id)
 
-    return launched
+    return JSONResponse(
+        status_code=200,
+        content=jsonable_encoder(launched),
+    )
 
 
 @router.get("/{campaign_id}/stats", response_model=CampaignStats, summary="Campaign statistics")
@@ -389,7 +405,10 @@ def get_campaign_stats(
 @router.get("/{campaign_id}/sequences", response_model=List[SequenceSummary], summary="Campaign sequences")
 def get_campaign_sequences(
     campaign_id: str,
-    status: Optional[str] = Query(default=None, description="Filter: draft | active | completed | interrupted"),
+    status: Optional[Literal["draft", "validated", "active", "completed", "interrupted"]] = Query(
+        default=None,
+        description="Filter sequence status",
+    ),
     db: Session = Depends(get_db),
 ):
     """
@@ -496,6 +515,7 @@ def get_campaign_companies(
                 title=c.title,
                 email=c.mail_address,
                 linkedin_url=c.linkedin_url,
+                email_confidence=c.email_confidence,
                 status=c.status.value if hasattr(c.status, "value") else (c.status or "pending"),
                 sequence_id=sequence_by_contact.get(c.id_contact),
             )

@@ -1,0 +1,225 @@
+@startuml Lead_Engagement_System_Sequence_Diagram
+!define DIRECTION top to bottom
+title Lead Engagement System - Campaign Launch Sequence Diagram
+skinparam backgroundColor #FEFEFE
+skinparam handwritten false
+skinparam defaultFontName Courier
+skinparam sequenceArrowColor #333333
+skinparam sequenceDividerBackgroundColor #E8F4F8
+
+participant "User" as user
+participant "Web Browser" as browser
+participant "FastAPI\nServer" as api
+participant "Job Queue\n(BackgroundTask)" as queue
+participant "Orchestrator" as orchestrator
+participant "Agent Pipeline\n(1-5)" as agents
+participant "Service Layer" as services
+participant "PostgreSQL\nDatabase" as db
+participant "External APIs\n(Tavily, Qwen, etc.)" as external
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' CAMPAIGN CREATION PHASE
+' ═══════════════════════════════════════════════════════════════════════════════
+
+autonumber 1
+browser -> api: POST /campaigns\n(create_campaign_dto)
+activate api
+note right of api: Validate request\nCheck auth JWT
+api -> db: INSERT Campaign\nSTATUS: "pending"
+activate db
+db --> api: campaign_id
+deactivate db
+api --> browser: 201 Created\n{campaign_id, status}
+deactivate api
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' CAMPAIGN LAUNCH PHASE (Async)
+' ═══════════════════════════════════════════════════════════════════════════════
+
+browser -> api: POST /campaigns/{id}/launch
+activate api
+note right of api: User initiates\ncampaign launch
+api -> db: UPDATE Campaign\nSTATUS: "launched"
+activate db
+db --> api: OK
+deactivate db
+api -> queue: background_tasks.add_task(\nrun_pipeline, campaign_id)
+note right of api: Non-blocking return\nto user (202 Accepted)
+api --> browser: 202 Accepted\n{status: "processing"}
+deactivate api
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' BACKGROUND AGENT PIPELINE
+' ═══════════════════════════════════════════════════════════════════════════════
+
+browser ->> user: Navigate to dashboard\n(polling status)
+activate queue
+queue -> orchestrator: execute(campaign_id)
+activate orchestrator
+
+' PHASE 1: Agent Collector
+orchestrator -> agents: Agent1_Collector.run(state)
+activate agents
+agents -> db: SELECT Campaign\nSELECT ICP_Profile
+activate db
+db --> agents: campaign_data, icp
+deactivate db
+agents -> services: search_service.search_companies(query)
+activate services
+services -> external: Tavily API\n/search?query={track_A_query}
+activate external
+external --> services: [{name, domain, ...}]
+deactivate external
+services --> agents: List[CompanyData]
+deactivate services
+agents -> db: INSERT Companies\nSTATUS: "discovered"
+activate db
+db --> agents: OK
+deactivate db
+agents --> orchestrator: state (companies added)
+deactivate agents
+
+' PHASE 2: Agent Scraper
+orchestrator -> agents: Agent2_Scraper.run(state)
+activate agents
+agents -> services: scrape_service.extract_content(urls)
+activate services
+services -> external: Apify API\n/actors/create_task
+activate external
+external --> services: [content, posts]
+deactivate external
+services --> agents: enriched_content
+deactivate services
+agents -> services: llm_service.invoke(classify_prompt)
+activate services
+services -> external: OpenRouter API\nmodel=qwen-2.5-72b
+activate external
+external --> services: {classification, score}
+deactivate external
+services --> agents: classification_result
+deactivate services
+agents -> db: UPDATE Companies\nclassification, icp_score
+activate db
+db --> agents: OK
+deactivate db
+agents --> orchestrator: state (companies classified)
+deactivate agents
+
+' PHASE 3: Agent Enricher
+orchestrator -> agents: Agent3_Enricher.run(state)
+activate agents
+agents -> services: linkedin_service.find_linkedin_urls()
+activate services
+services -> external: Apify API\n/actors/create_task
+activate external
+external --> services: [linkedin_urls]
+deactivate external
+services --> agents: linkedin_data
+deactivate services
+agents -> services: contact_service.discover_contacts()
+activate services
+services -> external: Tavily API\n/search?query={company_contacts}
+activate external
+external --> services: [contact_names, titles]
+deactivate external
+services -> external: Hunter API\n/domain-search?domain={company_domain}
+activate external
+external --> services: [emails]
+deactivate external
+services -> external: Abstract Email API\n/validate?email={email}
+activate external
+external --> services: {is_valid, type}
+deactivate external
+services --> agents: validated_contacts
+deactivate services
+agents -> db: INSERT Contacts\nINSERT PersonalizationData
+activate db
+db --> agents: OK
+deactivate db
+agents --> orchestrator: state (contacts enriched)
+deactivate agents
+
+' PHASE 4: Agent Copywriter
+orchestrator -> agents: Agent4_Copywriter.run(state)
+activate agents
+agents -> services: llm_service.invoke(email_generation_prompt)
+activate services
+services -> external: OpenRouter API\ngenerate 3 email variations
+activate external
+external --> services: [{subject, body}, ...]
+deactivate external
+services --> agents: 3_email_sequences
+deactivate services
+agents -> services: mail_service.validate_email_content()
+activate services
+services --> agents: {quality_score, grammar}
+deactivate services
+agents -> db: INSERT Sequences\nINSERT Emails\nSTATUS: "draft"
+activate db
+db --> agents: OK
+deactivate db
+agents --> orchestrator: state (sequences created)
+deactivate agents
+
+' PHASE 5: Agent Analyzer
+orchestrator -> agents: Agent5_Analyzer.run(state)
+activate agents
+agents -> db: SELECT CampaignMetrics\nSELECT AllSequences
+activate db
+db --> agents: metrics_data
+deactivate db
+agents -> services: llm_service.invoke(insight_extraction_prompt)
+activate services
+services -> external: OpenRouter API\nextract insights
+activate external
+external --> services: {problems, insights, recommendations}
+deactivate external
+services --> agents: analysis_result
+deactivate services
+agents -> db: INSERT CampaignInsights\nUPDATE CampaignMetrics
+activate db
+db --> agents: OK
+deactivate db
+agents --> orchestrator: state (analysis complete)
+deactivate agents
+
+' COMPLETION
+orchestrator -> db: UPDATE Campaign\nSTATUS: "completed"\nUPDATE result_summary
+activate db
+db --> orchestrator: OK
+deactivate db
+orchestrator --> queue: pipeline_result
+deactivate orchestrator
+deactivate queue
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' USER DASHBOARD SYNC
+' ═══════════════════════════════════════════════════════════════════════════════
+
+note over browser: User polls dashboard\n/campaigns/{id}
+browser -> api: GET /campaigns/{id}
+activate api
+api -> db: SELECT Campaign\nSELECT CampaignMetrics
+activate db
+db --> api: campaign_data, metrics
+deactivate db
+api --> browser: 200 OK\n{status: "completed", metrics}
+deactivate api
+browser -> browser: Display results\n• Companies: 150\n• Contacts: 450\n• Sequences: 450\n• Success rate: 92%
+browser -> user: Campaign ready for review
+
+' ═══════════════════════════════════════════════════════════════════════════════
+' ERROR HANDLING (Alternative Path)
+' ═══════════════════════════════════════════════════════════════════════════════
+
+note over orchestrator
+    **Error Handling**
+    If external API fails:
+    1. Check fallback service
+    2. Retry with exponential backoff
+    3. Use cached results if available
+    4. Log error + continue to next agent
+    5. Report partial results to user
+end note
+
+@enduml

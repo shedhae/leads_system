@@ -431,14 +431,41 @@ def _discover_and_enrich_contacts(company: dict, max_contacts: int = 3) -> list[
         )
 
         status = validation.get("status")
+        source = validation.get("source")          # "abstract" | "smtp" | None
+        mx_ok  = bool(validation.get("is_mx_valid"))
+        # 0-100 reliability from Abstract API or the SMTP fallback — surfaced
+        # to the admin as a badge in the contact details.
+        contact["email_confidence"] = validation.get("confidence")
+
+        # Only DELETE an address when it is genuinely unusable. Crucially we do
+        # NOT delete on an "undeliverable" verdict from the local SMTP probe when
+        # the domain's MX is valid: that probe is unreliable (port 25 is commonly
+        # blocked, and mail servers greylist / return temporary 4xx-5xx), so an
+        # RCPT rejection there is not trustworthy enough to throw away a
+        # pattern-generated guess. Such addresses are kept at low confidence so
+        # Agent 4 can still draft — every sequence is human-approved before send.
+        confirmed_unusable = (
+            status == "invalid"                                    # bad format
+            or (status == "undeliverable" and source == "abstract")  # real API verdict
+            or (status == "undeliverable" and not mx_ok)             # domain has no MX at all (DNS-based, reliable)
+        )
         if status == "deliverable":
-            if validation.get("is_smtp_valid") and validation.get("is_mx_valid"):
+            if validation.get("is_smtp_valid") and mx_ok:
                 contact["email_status"] = "verified"
             elif contact.get("email_status") not in ("verified", "likely"):
                 contact["email_status"] = "likely"
-        elif status in ("undeliverable", "invalid"):
+        elif confirmed_unusable:
             contact["email"] = ""
             contact["email_status"] = "none"
+            contact["email_confidence"] = None
+        else:
+            # Inconclusive (risky / unknown / SMTP-undeliverable on a reachable
+            # domain / tool error). Keep the address at low confidence rather than
+            # discarding it.
+            if contact.get("email_status") not in ("verified", "likely"):
+                contact["email_status"] = "generated"
+            if contact.get("email_confidence") is None:
+                contact["email_confidence"] = 40
 
     # Score and rank
     scored_result = _safe_invoke(
@@ -460,6 +487,7 @@ def _format_contact(raw: dict, company_id: str = "") -> dict:
         "title":        raw.get("title", ""),
         "email":        raw.get("email", ""),
         "email_status": raw.get("email_status", "none"),
+        "email_confidence": raw.get("email_confidence"),
         "linkedin_url": raw.get("linkedin_url", ""),
         "source":       raw.get("source", "unknown"),
     }
@@ -607,6 +635,7 @@ def _persist_enriched_companies(companies: list[dict]) -> None:
                         mail_address=email,
                         company_name=company.get("name", ""),
                         linkedin_url=contact.get("linkedin_url") or None,
+                        email_confidence=contact.get("email_confidence"),
                         status="pending",
                         db=db,
                     )

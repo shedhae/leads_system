@@ -26,6 +26,7 @@ def create_contact(
     mail_address: Optional[str] = None,
     linkedin_url: Optional[str] = None,
     status: str = "pending",
+    email_confidence: Optional[int] = None,
     db: Optional[Session] = None,
 ) -> Contact:
     """
@@ -68,6 +69,7 @@ def create_contact(
             mail_address=mail_address,
             company_name=company_name,
             linkedin_url=linkedin_url,
+            email_confidence=email_confidence,
             status=status,
             created_at=datetime.utcnow(),
             updated_at=datetime.utcnow(),
@@ -343,33 +345,73 @@ def mark_contact_as_contacted(
 
 def delete_contact(contact_id: int, db: Optional[Session] = None) -> bool:
     """
-    Delete a contact.
-    
+    Delete a contact and all of its dependent rows (sequences → emails →
+    email_replies).
+
+    The dependent rows are removed explicitly in child-first order rather than
+    relying on database-level ON DELETE CASCADE: the models declare cascade, but
+    SQLAlchemy only emits that in the DDL at table-creation time, so a table
+    created before the cascade was added will not actually cascade and the
+    DELETE would raise a ForeignKeyViolation. Deleting the children here makes
+    the operation reliable regardless of the live constraint definition.
+
     Args:
         contact_id: Contact ID
         db: Database session (auto-created if not provided)
-    
+
     Returns:
         True if deleted, False if not found
     """
+    # Imported here to avoid circular imports at module load time.
+    from db.models.sequence import Sequence as SequenceModel
+    from db.models.email import Email as EmailModel
+    from db.models.email_reply import EmailReply as EmailReplyModel
+
     should_close = False
     if db is None:
         db = SessionLocal()
         should_close = True
-    
+
     try:
         contact_db = db.query(ContactModel).filter(
             ContactModel.id_contact == contact_id
         ).first()
-        
+
         if not contact_db:
             return False
-        
+
+        seq_ids = [
+            s.id for s in db.query(SequenceModel.id)
+            .filter(SequenceModel.contact_id == contact_id)
+            .all()
+        ]
+
+        if seq_ids:
+            email_ids = [
+                e.id for e in db.query(EmailModel.id)
+                .filter(EmailModel.sequence_id.in_(seq_ids))
+                .all()
+            ]
+            reply_filter = EmailReplyModel.sequence_id.in_(seq_ids)
+            if email_ids:
+                reply_filter = reply_filter | EmailReplyModel.email_id.in_(email_ids)
+            db.query(EmailReplyModel).filter(reply_filter).delete(synchronize_session=False)
+            db.query(EmailModel).filter(
+                EmailModel.sequence_id.in_(seq_ids)
+            ).delete(synchronize_session=False)
+            db.query(SequenceModel).filter(
+                SequenceModel.contact_id == contact_id
+            ).delete(synchronize_session=False)
+
         db.delete(contact_db)
         db.commit()
-        
+
         return True
-    
+
+    except Exception:
+        db.rollback()
+        raise
+
     finally:
         if should_close:
             db.close()
@@ -465,6 +507,7 @@ def _db_to_schema(contact_db: ContactModel) -> Contact:
         mail_address=contact_db.mail_address,
         company_name=contact_db.company_name,
         linkedin_url=contact_db.linkedin_url,
+        email_confidence=contact_db.email_confidence,
         status=contact_db.status.value if isinstance(contact_db.status, ContactStatus) else contact_db.status,
         created_at=contact_db.created_at,
         updated_at=contact_db.updated_at,
@@ -490,6 +533,7 @@ def _db_to_schema_with_company(contact_db: ContactModel, company_db=None) -> Con
         mail_address=contact_db.mail_address,
         company_name=contact_db.company_name,
         linkedin_url=contact_db.linkedin_url,
+        email_confidence=contact_db.email_confidence,
         status=contact_db.status.value if isinstance(contact_db.status, ContactStatus) else contact_db.status,
         created_at=contact_db.created_at,
         updated_at=contact_db.updated_at,

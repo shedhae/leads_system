@@ -1,0 +1,126 @@
+{
+  "campaign": "endclient_retail_france",
+  "judge_model": "groq/llama-3.3-70b-versatile",
+  "labels": [
+    {
+      "i": 1,
+      "relevant": 0,
+      "reason": "Research/Advisory"
+    },
+    {
+      "i": 2,
+      "relevant": 0,
+      "reason": "E-commerce platform"
+    },
+    {
+      "i": 3,
+      "relevant": 0,
+      "reason": "Media/Content"
+    },
+    {
+      "i": 4,
+      "relevant": 0,
+      "reason": "Research/Advisory"
+    },
+    {
+      "i": 5,
+      "relevant": 0,
+      "reason": "Event/Conference site"
+    },
+    {
+      "i": 6,
+      "relevant": 0,
+      "reason": "Not a company"
+    },
+    {
+      "i": 7,
+      "relevant": 0,
+      "reason": "Research/Advisory"
+    },
+    {
+      "i": 8,
+      "relevant": 0,
+      "reason": "Research/Advisory"
+    },
+    {
+      "i": 9,
+      "relevant": 0,
+      "reason": "Not a company"
+    },
+    {
+      "i": 10,
+      "relevant": 0,
+      "reason": "Not a retail company"
+    },
+    {
+      "i": 11,
+      "relevant": 0,
+      "reason": "Research/Advisory"
+    },
+    {
+      "i": 12,
+      "relevant": 0,
+      "reason": "Real Estate company"
+    },
+    {
+      "i": 13,
+      "relevant": 0,
+      "reason": "IT Services company"
+    },
+    {
+      "i": 14,
+      "relevant": 0,
+      "reason": "Not a company"
+    },
+    {
+      "i": 15,
+      "relevant": 0,
+      "reason": "Intermediary/Aggregator"
+    },
+    {
+      "i": 16,
+      "relevant": 0,
+      "reason": "Wrong country"
+    },
+    {
+      "i": 17,
+      "relevant": 0,
+      "reason": "Research/Advisory"
+    },
+    {
+      "i": 18,
+      "relevant": 0,
+      "reason": "Media/Content"
+    },
+    {
+      "i": 19,
+      "relevant": 0,
+      "reason": "Not a retail company"
+    },
+    {
+      "i": 20,
+      "relevant": 0,
+      "reason": "Media/Content"
+    },
+    {
+      "i": 21,
+      "relevant": 1,
+      "reason": "Retail company"
+    },
+    {
+      "i": 22,
+      "relevant": 0,
+      "reason": "Research/Advisory"
+    },
+    {
+      "i": 23,
+      "relevant": 0,
+      "reason": "Not a retail company"
+    },
+    {
+      "i": 24,
+      "relevant": 0,
+      "reason": "Intermediary/Aggregator"
+    }
+  ]
+}

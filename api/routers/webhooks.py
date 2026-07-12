@@ -22,9 +22,12 @@ import hmac
 import logging
 
 from fastapi import APIRouter, HTTPException, Request
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse
 
 from config.config import settings
 from services.audit_log import audit
+from services.rate_limit import WEBHOOK_LIMIT, ip_key, limiter
 from services.sequence_sender_service import process_reply_and_respond
 
 logger = logging.getLogger(__name__)
@@ -63,6 +66,7 @@ def _verify_postmark_auth(request: Request) -> bool:
     summary="Postmark inbound reply webhook (Basic-Auth protected)",
     status_code=200,
 )
+@limiter.limit(WEBHOOK_LIMIT, key_func=ip_key)  # ingress cap — keyed strictly by IP
 async def postmark_inbound(request: Request):
     """
     Receives inbound reply notifications from Postmark.
@@ -95,16 +99,27 @@ async def postmark_inbound(request: Request):
         skipped = result.get("skipped", False)
         if skipped:
             logger.info("Webhook skipped: %s", result.get("reason"))
-            return {"status": "skipped", "reason": result.get("reason")}
+            return JSONResponse(
+                status_code=200,
+                content=jsonable_encoder({"status": "skipped", "reason": result.get("reason")}),
+            )
         logger.warning("Webhook processing failed: %s", result.get("error"))
-        return {"status": "error", "detail": result.get("error")}
+        return JSONResponse(
+            status_code=200,
+            content=jsonable_encoder({"status": "error", "detail": result.get("error")}),
+        )
 
     audit("webhook_processed", source="postmark",
           reply_id=result.get("reply_id"))
 
-    return {
-        "status": "ok",
-        "reply_id": result["reply_id"],
-        "response_email_id": result["response_email_id"],
-        "intent": result.get("intent"),
-    }
+    return JSONResponse(
+        status_code=200,
+        content=jsonable_encoder(
+            {
+                "status": "ok",
+                "reply_id": result["reply_id"],
+                "response_email_id": result["response_email_id"],
+                "intent": result.get("intent"),
+            }
+        ),
+    )

@@ -96,14 +96,30 @@ def sanitize_for_prompt(
     if len(cleaned) > max_len:
         cleaned = cleaned[:max_len]
 
-    # 4. Detect — but don't strip — injection markers
+    # 4. Detect — but don't strip — injection markers.
+    # We promote every hit to the audit log so it appears in logs/audit.log
+    # alongside rate-limit hits and webhook rejects → SIEM-correlatable.
     for pat in _INJECTION_PATTERNS:
-        if pat.search(cleaned):
+        match = pat.search(cleaned)
+        if match:
             logger.warning(
                 "Possible prompt-injection in field=%r pattern=%r",
                 field_name, pat.pattern,
             )
-            break  # one warning is enough
+            try:
+                # Lazy import to avoid a circular dependency: audit_log → security
+                from services.audit_log import audit
+                audit(
+                    "prompt_injection_attempt",
+                    field=field_name,
+                    pattern=pat.pattern,
+                    snippet=match.group(0)[:120],
+                    length=len(cleaned),
+                )
+            except Exception:
+                # Never let auditing crash the request path
+                pass
+            break  # one event per field is enough
 
     return cleaned
 

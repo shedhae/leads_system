@@ -1,0 +1,156 @@
+{
+  "campaign": "vendor_crm_saas_france",
+  "judge_model": "groq/llama-3.3-70b-versatile",
+  "labels": [
+    {
+      "i": 1,
+      "relevant": 1,
+      "reason": "French CRM"
+    },
+    {
+      "i": 2,
+      "relevant": 0,
+      "reason": "Wrong country"
+    },
+    {
+      "i": 3,
+      "relevant": 0,
+      "reason": "Wrong industry"
+    },
+    {
+      "i": 4,
+      "relevant": 0,
+      "reason": "Wrong industry"
+    },
+    {
+      "i": 5,
+      "relevant": 0,
+      "reason": "Wrong industry"
+    },
+    {
+      "i": 6,
+      "relevant": 1,
+      "reason": "French CRM"
+    },
+    {
+      "i": 7,
+      "relevant": 0,
+      "reason": "Research/Advisory"
+    },
+    {
+      "i": 8,
+      "relevant": 0,
+      "reason": "Wrong industry"
+    },
+    {
+      "i": 9,
+      "relevant": 1,
+      "reason": "French CRM"
+    },
+    {
+      "i": 10,
+      "relevant": 1,
+      "reason": "Sales pipeline"
+    },
+    {
+      "i": 11,
+      "relevant": 0,
+      "reason": "Research/Report"
+    },
+    {
+      "i": 12,
+      "relevant": 0,
+      "reason": "Media/Content"
+    },
+    {
+      "i": 13,
+      "relevant": 1,
+      "reason": "French CRM"
+    },
+    {
+      "i": 14,
+      "relevant": 0,
+      "reason": "Research/Report"
+    },
+    {
+      "i": 15,
+      "relevant": 0,
+      "reason": "Media/Content"
+    },
+    {
+      "i": 16,
+      "relevant": 0,
+      "reason": "Media/Content"
+    },
+    {
+      "i": 17,
+      "relevant": 0,
+      "reason": "Media/Content"
+    },
+    {
+      "i": 18,
+      "relevant": 1,
+      "reason": "Sales automation"
+    },
+    {
+      "i": 19,
+      "relevant": 0,
+      "reason": "Wrong target"
+    },
+    {
+      "i": 20,
+      "relevant": 0,
+      "reason": "Intermediary"
+    },
+    {
+      "i": 21,
+      "relevant": 0,
+      "reason": "Intermediary"
+    },
+    {
+      "i": 22,
+      "relevant": 0,
+      "reason": "Not a company"
+    },
+    {
+      "i": 23,
+      "relevant": 1,
+      "reason": "Sales pipeline"
+    },
+    {
+      "i": 24,
+      "relevant": 0,
+      "reason": "Intermediary"
+    },
+    {
+      "i": 25,
+      "relevant": 0,
+      "reason": "Research/Report"
+    },
+    {
+      "i": 26,
+      "relevant": 0,
+      "reason": "Research/Report"
+    },
+    {
+      "i": 27,
+      "relevant": 0,
+      "reason": "Lead generation"
+    },
+    {
+      "i": 28,
+      "relevant": 0,
+      "reason": "Not a company"
+    },
+    {
+      "i": 29,
+      "relevant": 0,
+      "reason": "Not a company"
+    },
+    {
+      "i": 30,
+      "relevant": 0,
+      "reason": "Not a CRM company"
+    }
+  ]
+}

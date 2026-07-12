@@ -1,0 +1,15 @@
+{
+  "metadata": {
+    "test_date": "2026-05-31T23:24:20.609671",
+    "actor_id": "HO0w8yNyOAgiknAUX",
+    "urls": [
+      "https://www.linkedin.com/company/vermeg/"
+    ]
+  },
+  "items": [],
+  "summary": {
+    "total_items": 0,
+    "status": "error",
+    "error": "You must rent a paid Actor in order to run it after its free trial has expired. To rent this Actor, go to https://console.apify.com/actors/HO0w8yNyOAgiknAUX"
+  }
+}

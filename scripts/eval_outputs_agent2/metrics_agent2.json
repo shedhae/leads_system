@@ -1,0 +1,372 @@
+{
+  "scope": "integrator",
+  "gold": "curated",
+  "judge_model": "groq/llama-3.3-70b-versatile",
+  "label_reliability_kappa": 1.0,
+  "classification": {
+    "n": 35,
+    "accuracy": 0.7714,
+    "macro_precision": 0.6191,
+    "macro_recall": 0.675,
+    "macro_f1": 0.6422,
+    "cohen_kappa": 0.6872,
+    "per_class": {
+      "lead": {
+        "precision": 0.7692,
+        "recall": 1.0,
+        "f1": 0.8696,
+        "support": 10
+      },
+      "competitor": {
+        "precision": 0.8182,
+        "recall": 0.9,
+        "f1": 0.8571,
+        "support": 10
+      },
+      "partner": {
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "support": 5
+      },
+      "noise": {
+        "precision": 0.8889,
+        "recall": 0.8,
+        "f1": 0.8421,
+        "support": 10
+      }
+    },
+    "labels": [
+      "lead",
+      "competitor",
+      "partner",
+      "noise",
+      "unknown"
+    ],
+    "confusion_matrix": [
+      [
+        10,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        9,
+        0,
+        0,
+        1
+      ],
+      [
+        2,
+        2,
+        0,
+        1,
+        0
+      ],
+      [
+        1,
+        0,
+        0,
+        8,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    ]
+  },
+  "icp_score": {
+    "n_pairs": 10,
+    "mae": 1.8,
+    "spearman": 0.0
+  },
+  "per_company": [
+    {
+      "name": "Temenos",
+      "curated_class": "lead",
+      "pred_class": "lead",
+      "pred_icp": 9,
+      "judge_class": "lead",
+      "judge_icp": 7
+    },
+    {
+      "name": "Mambu",
+      "curated_class": "lead",
+      "pred_class": "lead",
+      "pred_icp": 8,
+      "judge_class": "lead",
+      "judge_icp": 7
+    },
+    {
+      "name": "Backbase",
+      "curated_class": "lead",
+      "pred_class": "lead",
+      "pred_icp": 8,
+      "judge_class": "lead",
+      "judge_icp": 7
+    },
+    {
+      "name": "Pipedrive",
+      "curated_class": "lead",
+      "pred_class": "lead",
+      "pred_icp": 6,
+      "judge_class": "lead",
+      "judge_icp": 7
+    },
+    {
+      "name": "Creatio",
+      "curated_class": "lead",
+      "pred_class": "lead",
+      "pred_icp": 7,
+      "judge_class": "lead",
+      "judge_icp": 10
+    },
+    {
+      "name": "Snowflake",
+      "curated_class": "lead",
+      "pred_class": "lead",
+      "pred_icp": 9,
+      "judge_class": "lead",
+      "judge_icp": 10
+    },
+    {
+      "name": "Databricks",
+      "curated_class": "lead",
+      "pred_class": "lead",
+      "pred_icp": 9,
+      "judge_class": "lead",
+      "judge_icp": 10
+    },
+    {
+      "name": "CrowdStrike",
+      "curated_class": "lead",
+      "pred_class": "lead",
+      "pred_icp": 7,
+      "judge_class": "lead",
+      "judge_icp": 10
+    },
+    {
+      "name": "SentinelOne",
+      "curated_class": "lead",
+      "pred_class": "lead",
+      "pred_icp": 7,
+      "judge_class": "lead",
+      "judge_icp": 10
+    },
+    {
+      "name": "UiPath",
+      "curated_class": "lead",
+      "pred_class": "lead",
+      "pred_icp": 8,
+      "judge_class": "lead",
+      "judge_icp": 10
+    },
+    {
+      "name": "Capgemini",
+      "curated_class": "competitor",
+      "pred_class": "competitor",
+      "pred_icp": 0,
+      "judge_class": "competitor",
+      "judge_icp": 0
+    },
+    {
+      "name": "Accenture",
+      "curated_class": "competitor",
+      "pred_class": "competitor",
+      "pred_icp": 0,
+      "judge_class": "competitor",
+      "judge_icp": 0
+    },
+    {
+      "name": "Sopra Steria",
+      "curated_class": "competitor",
+      "pred_class": "competitor",
+      "pred_icp": 0,
+      "judge_class": "competitor",
+      "judge_icp": 0
+    },
+    {
+      "name": "Avanade",
+      "curated_class": "competitor",
+      "pred_class": "competitor",
+      "pred_icp": 0,
+      "judge_class": "competitor",
+      "judge_icp": 0
+    },
+    {
+      "name": "Atos",
+      "curated_class": "competitor",
+      "pred_class": "competitor",
+      "pred_icp": 0,
+      "judge_class": "competitor",
+      "judge_icp": 0
+    },
+    {
+      "name": "Alten",
+      "curated_class": "competitor",
+      "pred_class": "unknown",
+      "pred_icp": 0,
+      "judge_class": "competitor",
+      "judge_icp": 0
+    },
+    {
+      "name": "Devoteam",
+      "curated_class": "competitor",
+      "pred_class": "competitor",
+      "pred_icp": 0,
+      "judge_class": "competitor",
+      "judge_icp": 0
+    },
+    {
+      "name": "Infosys",
+      "curated_class": "competitor",
+      "pred_class": "competitor",
+      "pred_icp": 0,
+      "judge_class": "competitor",
+      "judge_icp": 0
+    },
+    {
+      "name": "Wipro",
+      "curated_class": "competitor",
+      "pred_class": "competitor",
+      "pred_icp": 0,
+      "judge_class": "competitor",
+      "judge_icp": 0
+    },
+    {
+      "name": "Talan",
+      "curated_class": "competitor",
+      "pred_class": "competitor",
+      "pred_icp": 0,
+      "judge_class": "competitor",
+      "judge_icp": 0
+    },
+    {
+      "name": "SoftwareOne",
+      "curated_class": "partner",
+      "pred_class": "lead",
+      "pred_icp": 7,
+      "judge_class": "partner",
+      "judge_icp": 0
+    },
+    {
+      "name": "Insight Enterprises",
+      "curated_class": "partner",
+      "pred_class": "competitor",
+      "pred_icp": 0,
+      "judge_class": "partner",
+      "judge_icp": 0
+    },
+    {
+      "name": "Computacenter",
+      "curated_class": "partner",
+      "pred_class": "competitor",
+      "pred_icp": 0,
+      "judge_class": "partner",
+      "judge_icp": 0
+    },
+    {
+      "name": "Crayon",
+      "curated_class": "partner",
+      "pred_class": "noise",
+      "pred_icp": 0,
+      "judge_class": "partner",
+      "judge_icp": 0
+    },
+    {
+      "name": "Rackspace",
+      "curated_class": "partner",
+      "pred_class": "lead",
+      "pred_icp": 7,
+      "judge_class": "partner",
+      "judge_icp": 0
+    },
+    {
+      "name": "TechCrunch",
+      "curated_class": "noise",
+      "pred_class": "noise",
+      "pred_icp": 0,
+      "judge_class": "noise",
+      "judge_icp": 0
+    },
+    {
+      "name": "Appvizer",
+      "curated_class": "noise",
+      "pred_class": "noise",
+      "pred_icp": 0,
+      "judge_class": "noise",
+      "judge_icp": 0
+    },
+    {
+      "name": "Clutch",
+      "curated_class": "noise",
+      "pred_class": "noise",
+      "pred_icp": 0,
+      "judge_class": "noise",
+      "judge_icp": 0
+    },
+    {
+      "name": "G2",
+      "curated_class": "noise",
+      "pred_class": "unknown",
+      "pred_icp": 0,
+      "judge_class": "noise",
+      "judge_icp": 0
+    },
+    {
+      "name": "Numeum",
+      "curated_class": "noise",
+      "pred_class": "noise",
+      "pred_icp": 0,
+      "judge_class": "noise",
+      "judge_icp": 0
+    },
+    {
+      "name": "BNP Paribas",
+      "curated_class": "noise",
+      "pred_class": "noise",
+      "pred_icp": 0,
+      "judge_class": "noise",
+      "judge_icp": 0
+    },
+    {
+      "name": "Carrefour",
+      "curated_class": "noise",
+      "pred_class": "noise",
+      "pred_icp": 0,
+      "judge_class": "noise",
+      "judge_icp": 0
+    },
+    {
+      "name": "Siemens",
+      "curated_class": "noise",
+      "pred_class": "lead",
+      "pred_icp": 7,
+      "judge_class": "noise",
+      "judge_icp": 0
+    },
+    {
+      "name": "Gartner",
+      "curated_class": "noise",
+      "pred_class": "noise",
+      "pred_icp": 0,
+      "judge_class": "noise",
+      "judge_icp": 0
+    },
+    {
+      "name": "Wikipedia",
+      "curated_class": "noise",
+      "pred_class": "noise",
+      "pred_icp": 0,
+      "judge_class": "noise",
+      "judge_icp": 0
+    }
+  ],
+  "generated": "2026-06-06 05:14:26"
+}

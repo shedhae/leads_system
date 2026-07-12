@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="940" viewBox="0 0 1180 940" font-family="Segoe UI, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#444"/>
+    </marker>
+    <marker id="arrowDash" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#888"/>
+    </marker>
+    <style>
+      .tier  { fill:#f5f7fa; stroke:#9aa7b8; stroke-width:1.5; rx:12; }
+      .tierlabel { font-size:14px; font-weight:700; fill:#5a6b80; letter-spacing:1px; }
+      .node  { stroke-width:1.5; rx:9; }
+      .ntitle{ font-size:15px; font-weight:700; }
+      .nsub  { font-size:11px; fill:#5a6b80; }
+      .edge  { stroke:#444; stroke-width:1.6; fill:none; }
+      .edgeDash { stroke:#888; stroke-width:1.4; fill:none; stroke-dasharray:5 4; }
+      .elabel{ font-size:10.5px; fill:#2b3a4a; }
+      .elabelbg { fill:#ffffff; opacity:0.85; }
+    </style>
+  </defs>
+
+  <rect width="1180" height="940" fill="#ffffff"/>
+  <text x="40" y="40" font-size="22" font-weight="700" fill="#26323f">Physical Architecture — Lead Engagement System</text>
+
+  <!-- ================= TIERS ================= -->
+  <!-- Client -->
+  <rect class="tier" x="40"  y="70"  width="230" height="120"/>
+  <text class="tierlabel" x="55" y="92">CLIENT TIER</text>
+  <!-- Presentation -->
+  <rect class="tier" x="40"  y="240" width="230" height="120"/>
+  <text class="tierlabel" x="55" y="262">PRESENTATION TIER</text>
+  <!-- Application -->
+  <rect class="tier" x="40"  y="410" width="230" height="300"/>
+  <text class="tierlabel" x="55" y="432">APPLICATION TIER</text>
+  <!-- Data & Messaging -->
+  <rect class="tier" x="430" y="410" width="270" height="300"/>
+  <text class="tierlabel" x="445" y="432">DATA &amp; MESSAGING TIER</text>
+  <!-- External -->
+  <rect class="tier" x="820" y="70"  width="320" height="640"/>
+  <text class="tierlabel" x="835" y="92">EXTERNAL SERVICES</text>
+
+  <!-- ================= NODES ================= -->
+  <!-- Browser -->
+  <rect class="node" x="70" y="105" width="170" height="65" fill="#fff3e0" stroke="#e0a458"/>
+  <text class="ntitle" x="155" y="135" text-anchor="middle">Web Browser</text>
+  <text class="nsub"   x="155" y="153" text-anchor="middle">Admin Interface</text>
+
+  <!-- Next.js -->
+  <rect class="node" x="70" y="275" width="170" height="65" fill="#e3eefb" stroke="#5b8fd6"/>
+  <text class="ntitle" x="155" y="305" text-anchor="middle">Next.js</text>
+  <text class="nsub"   x="155" y="323" text-anchor="middle">Frontend Server</text>
+
+  <!-- FastAPI -->
+  <rect class="node" x="70" y="455" width="170" height="80" fill="#e4f5e9" stroke="#5aa46f"/>
+  <text class="ntitle" x="155" y="483" text-anchor="middle">FastAPI</text>
+  <text class="nsub"   x="155" y="500" text-anchor="middle">Backend / REST API</text>
+  <text class="nsub"   x="155" y="515" text-anchor="middle">+ generation pipeline</text>
+
+  <!-- Celery -->
+  <rect class="node" x="70" y="585" width="170" height="80" fill="#e4f5e9" stroke="#5aa46f"/>
+  <text class="ntitle" x="155" y="613" text-anchor="middle">Celery Worker + Beat</text>
+  <text class="nsub"   x="155" y="630" text-anchor="middle">send / reply / poll</text>
+  <text class="nsub"   x="155" y="645" text-anchor="middle">tasks</text>
+
+  <!-- Redis -->
+  <rect class="node" x="460" y="455" width="210" height="80" fill="#fde8e8" stroke="#d96b6b"/>
+  <text class="ntitle" x="565" y="483" text-anchor="middle">Redis</text>
+  <text class="nsub"   x="565" y="500" text-anchor="middle">Broker + Cache</text>
+  <text class="nsub"   x="565" y="515" text-anchor="middle">JWT blacklist · rate-limit</text>
+
+  <!-- Postgres -->
+  <rect class="node" x="460" y="585" width="210" height="80" fill="#e8eefc" stroke="#6b7fd9"/>
+  <text class="ntitle" x="565" y="613" text-anchor="middle">PostgreSQL</text>
+  <text class="nsub"   x="565" y="630" text-anchor="middle">Relational DB</text>
+  <text class="nsub"   x="565" y="645" text-anchor="middle">(external)</text>
+
+  <!-- External nodes -->
+  <rect class="node" x="850" y="115" width="260" height="58" fill="#f0e9fb" stroke="#9b7fd0"/>
+  <text class="ntitle" x="980" y="140" text-anchor="middle">LLM Provider</text>
+  <text class="nsub"   x="980" y="157" text-anchor="middle">OpenRouter / Qwen</text>
+
+  <rect class="node" x="850" y="195" width="260" height="58" fill="#f0e9fb" stroke="#9b7fd0"/>
+  <text class="ntitle" x="980" y="220" text-anchor="middle">Tavily</text>
+  <text class="nsub"   x="980" y="237" text-anchor="middle">Search</text>
+
+  <rect class="node" x="850" y="275" width="260" height="58" fill="#f0e9fb" stroke="#9b7fd0"/>
+  <text class="ntitle" x="980" y="300" text-anchor="middle">Apify</text>
+  <text class="nsub"   x="980" y="317" text-anchor="middle">Scraping</text>
+
+  <rect class="node" x="850" y="355" width="260" height="58" fill="#f0e9fb" stroke="#9b7fd0"/>
+  <text class="ntitle" x="980" y="380" text-anchor="middle">Abstract</text>
+  <text class="nsub"   x="980" y="397" text-anchor="middle">Contact enrichment</text>
+
+  <rect class="node" x="850" y="560" width="260" height="58" fill="#fdf0e0" stroke="#d6a256"/>
+  <text class="ntitle" x="980" y="585" text-anchor="middle">Gmail</text>
+  <text class="nsub"   x="980" y="602" text-anchor="middle">SMTP / IMAP</text>
+
+  <!-- ================= EDGES ================= -->
+  <!-- Browser -> Next -->
+  <path class="edge" d="M155,170 L155,275" marker-end="url(#arrow)"/>
+  <rect class="elabelbg" x="160" y="213" width="78" height="16"/>
+  <text class="elabel" x="163" y="225">HTTPS (TLS)</text>
+
+  <!-- Next -> FastAPI -->
+  <path class="edge" d="M155,340 L155,455" marker-end="url(#arrow)"/>
+  <rect class="elabelbg" x="160" y="390" width="105" height="16"/>
+  <text class="elabel" x="163" y="402">HTTPS · REST/JSON</text>
+
+  <!-- FastAPI -> Redis (enqueue) -->
+  <path class="edge" d="M240,485 L460,485" marker-end="url(#arrow)"/>
+  <rect class="elabelbg" x="262" y="467" width="170" height="16"/>
+  <text class="elabel" x="265" y="479">enqueue · Redis proto / TCP 6379</text>
+
+  <!-- Redis -> Celery (dispatch) -->
+  <path class="edge" d="M460,520 L320,520 L320,600 L240,600" marker-end="url(#arrow)"/>
+  <rect class="elabelbg" x="262" y="592" width="52" height="16"/>
+  <text class="elabel" x="265" y="604">dispatch</text>
+
+  <!-- FastAPI -> Redis (jwt/ratelimit, dashed) -->
+  <path class="edgeDash" d="M240,510 L455,510" marker-end="url(#arrowDash)"/>
+  <rect class="elabelbg" x="300" y="512" width="120" height="16"/>
+  <text class="elabel" x="303" y="524" fill="#777">JWT · rate-limit</text>
+
+  <!-- FastAPI -> Postgres -->
+  <path class="edge" d="M240,625 L350,625 L350,610 L460,610" marker-end="url(#arrow)"/>
+  <!-- Celery -> Postgres -->
+  <path class="edge" d="M240,640 L460,640" marker-end="url(#arrow)"/>
+  <rect class="elabelbg" x="262" y="648" width="195" height="16"/>
+  <text class="elabel" x="265" y="660">PostgreSQL proto / TCP 5433 (SQLAlchemy)</text>
+
+  <!-- FastAPI -> External (LLM, Tavily, Apify, Abstract) -->
+  <path class="edge" d="M240,470 C520,300 560,160 850,144" marker-end="url(#arrow)"/>
+  <path class="edge" d="M240,468 C520,320 560,230 850,224" marker-end="url(#arrow)"/>
+  <path class="edge" d="M240,466 C520,340 560,300 850,304" marker-end="url(#arrow)"/>
+  <path class="edge" d="M240,464 C520,360 560,370 850,384" marker-end="url(#arrow)"/>
+  <rect class="elabelbg" x="470" y="232" width="100" height="16"/>
+  <text class="elabel" x="473" y="244">HTTPS + API key</text>
+  <text class="elabel" x="470" y="262" font-style="italic" fill="#5aa46f">from FastAPI (generation pipeline)</text>
+
+  <!-- Celery -> Gmail -->
+  <path class="edge" d="M240,615 C520,615 600,590 850,589" marker-end="url(#arrow)"/>
+  <rect class="elabelbg" x="430" y="555" width="290" height="16"/>
+  <text class="elabel" x="433" y="567">SMTP STARTTLS/SSL + IMAP SSL · user/pass</text>
+
+  <!-- Celery -> LLM (reply drafting) -->
+  <path class="edgeDash" d="M240,590 C560,520 620,200 850,160" marker-end="url(#arrowDash)"/>
+  <rect class="elabelbg" x="640" y="360" width="175" height="16"/>
+  <text class="elabel" x="643" y="372" fill="#777">HTTPS + API key (reply drafting)</text>
+
+  <!-- Legend -->
+  <text x="835" y="660" font-size="11" font-weight="700" fill="#5a6b80">Legend</text>
+  <line x1="835" y1="675" x2="865" y2="675" class="edge"/>
+  <text x="872" y="679" font-size="10.5" fill="#2b3a4a">primary call path</text>
+  <line x1="835" y1="693" x2="865" y2="693" class="edgeDash"/>
+  <text x="872" y="697" font-size="10.5" fill="#2b3a4a">secondary / auxiliary path</text>
+</svg>

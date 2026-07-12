@@ -14,6 +14,7 @@ import enum
 class SequenceStatus(str, enum.Enum):
     """Sequence status enumeration"""
     DRAFT = "draft"
+    VALIDATED = "validated"
     ACTIVE = "active"
     COMPLETED = "completed"
     INTERRUPTED = "interrupted"
@@ -34,7 +35,7 @@ class Sequence(Base):
         id: Primary key - unique sequence identifier (auto-increment)
         contact_id: Foreign key - reference to contact (1..1)
         campaign_id: Foreign key - reference to campaign (1..1)
-        status: Sequence status (draft, active, completed, interrupted)
+        status: Sequence status (draft, validated, active, completed, interrupted)
         quality_score: Quality score of the sequence (0-100)
         created_at: Record creation timestamp
         updated_at: Last update timestamp

@@ -1,0 +1,349 @@
+{
+  "service": "We are a system integrator. We provide deployment, integration and customisation SERVICES that help software vendors (fintech, CRM, data and security platforms) roll out and integrate their products at their enterprise clients. We sell services, not our own software product.",
+  "sequences": [
+    {
+      "company": "Temenos",
+      "domain": "temenos.com",
+      "contact_name": "Rohit Chauhan",
+      "contact_title": "CTO",
+      "personalization_facts": {
+        "recent_signals": [
+          "Temenos delivered strong FY-25 results and raised FY-28 targets, with above-market product revenue growth of 11% in Q4-25.",
+          "Temenos announced the closing of a new USD 500m Revolving Credit Facility.",
+          "Temenos partnered with Interswitch to scale digital banking services across Africa.",
+          "Temenos celebrated innovation and impact in banking at the Temenos Forward Awards.",
+          "Temenos is recruiting 200 technology and product development staff for a new innovation hub in Florida."
+        ],
+        "strategic_focus": [
+          "Expanding global presence and partnerships, particularly in Africa and the US.",
+          "Focusing on innovation and impact in the banking sector.",
+          "Investing in technology and product development to maintain leadership in the cloud-based banking software market."
+        ],
+        "use_cases": [
+          "Supporting the expansion of digital banking services in emerging markets.",
+          "Enhancing cloud-based banking solutions to meet the needs of global financial institutions.",
+          "Leveraging AI and SaaS to drive innovation and efficiency in core banking operations."
+        ],
+        "partners_mentioned": [
+          "Interswitch",
+          "Capgemini",
+          "IBM",
+          "Lasernet",
+          "Accenture",
+          "Corebanx"
+        ],
+        "hiring_signals": [
+          "Recruiting 200 technology and product development staff for a new innovation hub in Florida.",
+          "Hiring a Product Marketing Manager in the United States."
+        ],
+        "pain_points": [
+          "Maintaining competitive edge in a rapidly evolving fintech market.",
+          "Scaling operations and managing growth, especially in new regions like Africa and the US.",
+          "Attracting and retaining top talent in technology and product development."
+        ]
+      },
+      "emails": [
+        {
+          "step": 1,
+          "subject": "Congratulations on Your Strong FY-25 Results and New Credit Facility",
+          "body": "Rohit, congratulations on Temenos’ strong FY-25 results and the new USD 500m Revolving Credit Facility. Impressive growth! How can we support your continued innovation and expansion in the banking sector? Our architecture is designed to reduce complexity and scale seamlessly with your infrastructure. Want me to share our architecture overview and how it plugs into your stack?"
+        },
+        {
+          "step": 2,
+          "subject": "Addressing the Challenges of Scaling in Emerging Markets",
+          "body": "Rohit, following up on our previous conversation. I know maintaining a competitive edge in the fintech market is a priority. Our integration services can help you scale operations and manage growth, especially in new regions like Africa. For example, we recently supported a client in expanding their digital banking services, achieving a 30% faster go-to-market. Would you be interested in a 15-minute walkthrough of how we can help?"
+        },
+        {
+          "step": 3,
+          "subject": "Expanding Your Global Presence and Innovation Hub",
+          "body": "Rohit, I noticed Temenos is expanding its global presence and even recruiting 200 tech and product development staff for a new innovation hub in Florida. That’s exciting! I know inboxes can be brutal, but I genuinely believe our integration services can support your strategic focus on innovation and growth. If timing’s off, no worries — should I circle back next quarter?"
+        }
+      ]
+    },
+    {
+      "company": "Mambu",
+      "domain": "mambu.com",
+      "contact_name": "Vijay Chakravarthy",
+      "contact_title": "Head of Engineering",
+      "personalization_facts": {
+        "recent_signals": [
+          "Mambu partners with Money DD, a subsidiary of the Government Savings, to expand its services.",
+          "Mambu wins the 2025 Google Cloud Business Applications Partner of the Year Award for Financial Services & Insurance.",
+          "Mambu launches a strategic partner program with Ardeco, a leader in digital financial services.",
+          "Mambu celebrates its 15th anniversary, highlighting its role in modern banking services.",
+          "Mambu hires Johanna Pugh as the new managing director of North America."
+        ],
+        "strategic_focus": [
+          "Expanding partnerships with financial institutions and government entities.",
+          "Enhancing cloud banking solutions and services.",
+          "Celebrating and leveraging the company's 15-year history in the industry.",
+          "Growing the North American market with new leadership."
+        ],
+        "use_cases": [
+          "Enabling financial institutions to launch and scale modern banking services.",
+          "Providing cloud-native banking solutions for government savings programs.",
+          "Supporting digital financial services through strategic partnerships.",
+          "Expanding into new markets with tailored banking solutions."
+        ],
+        "partners_mentioned": [
+          "Money DD",
+          "Google Cloud",
+          "Ardeco"
+        ],
+        "hiring_signals": [
+          "Hiring Johanna Pugh as the new managing director of North America.",
+          "Seeking a Product Manager – Deposits with 5+ years of experience in fintech or with deposit products."
+        ],
+        "pain_points": [
+          "The need to continuously innovate and stay ahead in the competitive cloud banking market.",
+          "The challenge of expanding into new regions and adapting to local regulations and market needs.",
+          "The importance of maintaining strong partnerships to drive growth and adoption."
+        ]
+      },
+      "emails": [
+        {
+          "step": 1,
+          "subject": "Congrats on the Money DD Partnership and Google Cloud Award!",
+          "body": "Vijay, congratulations on Mambu's recent partnership with Money DD and winning the Google Cloud Business Applications Partner of the Year Award! These are huge milestones. I noticed Mambu is expanding its services and partnerships rapidly. Our integration services can help you roll out and integrate new solutions quickly, ensuring your team stays productive and your projects stay on track. Worth a 15-min demo to see how it drops into your existing workflow?"
+        },
+        {
+          "step": 2,
+          "subject": "Streamlining Expansion and Innovation",
+          "body": "Thanks for the previous email, Vijay. As Mambu continues to expand into new regions and adapt to local regulations, the need for seamless integration and innovation is critical. Our services can help you launch and scale modern banking services more efficiently. For instance, we recently helped a financial institution go live with a new cloud-native solution in just 30 days. Would you be interested in a 15-min walkthrough to see how we can support your team?"
+        },
+        {
+          "step": 3,
+          "subject": "Mambu's Strategic Growth and New Leadership",
+          "body": "Vijay, I know inboxes can be brutal, but I wanted to touch base one more time. Mambu is clearly on a strong growth trajectory with the new managing director in North America and the focus on expanding partnerships. Our integration services can help you enhance cloud banking solutions and maintain your competitive edge. If timing's off, no worries — should I circle back next quarter? Or happy to share a concrete use case if that's more useful than another email."
+        }
+      ]
+    },
+    {
+      "company": "Backbase",
+      "domain": "backbase.com",
+      "contact_name": "Greg Fahy",
+      "contact_title": "CTO",
+      "personalization_facts": {
+        "recent_signals": [
+          "Backbase and Prove partner to enable faster and safer onboarding for financial institutions with the Prove Pre-Fill solution.",
+          "Backbase and Ninth Wave partner to bring Open Finance connectivity to commercial banking.",
+          "Backbase India partners with Youth for Seva to sponsor Lab on Wheels, a mobile science lab reaching 100 Hyderabad government schools.",
+          "Backbase and Unblu announce a strategic partnership integrating conversational engagement tools into Backbase's AI-powered platform."
+        ],
+        "strategic_focus": [
+          "Enhancing customer engagement with AI-powered self-service and real-time support.",
+          "Expanding Open Finance connectivity to commercial banking.",
+          "Improving onboarding processes for financial institutions.",
+          "Integrating conversational engagement tools to close the gap between digital convenience and human trust."
+        ],
+        "use_cases": [
+          "AI-powered banking solutions for enhanced customer engagement.",
+          "Faster and safer onboarding processes for financial institutions.",
+          "Open Finance connectivity for commercial banking.",
+          "Conversational engagement tools for better customer interaction."
+        ],
+        "partners_mentioned": [
+          "Prove",
+          "Ninth Wave",
+          "Youth for Seva",
+          "Unblu"
+        ],
+        "hiring_signals": [
+          "Backbase is hiring for 42 jobs, including Office Manager Part-time, Engineering Team Lead, and Product Manager.",
+          "Backbase has grown to more than 2000 employees in recent years and is still looking for new talent."
+        ],
+        "pain_points": [
+          "Complexity in Open Finance connectivity for commercial banking.",
+          "Challenges in providing a seamless and secure onboarding experience for financial institutions.",
+          "The need to balance digital convenience with human trust in customer interactions."
+        ]
+      },
+      "emails": [
+        {
+          "step": 1,
+          "subject": "Enhancing Onboarding with Prove: A Closer Look",
+          "body": "Greg, I noticed Backbase’s recent partnership with Prove to enhance onboarding for financial institutions. I believe our solution can further streamline this process while ensuring security and efficiency. Our architecture is designed to integrate seamlessly with existing systems, reducing technical debt and improving scalability. Want me to share our architecture overview and how it plugs into your stack?"
+        },
+        {
+          "step": 2,
+          "subject": "Addressing Onboarding Challenges",
+          "body": "Following up on our previous discussion, Greg. One of the biggest pain points we see is the complexity in providing a seamless and secure onboarding experience for financial institutions. Our solution addresses this by offering faster and safer onboarding processes, leveraging AI-powered tools to enhance customer engagement. We’ve seen significant improvements in client satisfaction and reduced onboarding times. Would you be interested in a 15-minute walkthrough of a recent case study?"
+        },
+        {
+          "step": 3,
+          "subject": "Strategic Growth and Customer Engagement",
+          "body": "Greg, I see Backbase is expanding its focus on enhancing customer engagement with AI-powered self-service and real-time support. With your team growing to over 2000 employees and hiring for key roles, it’s clear you’re scaling rapidly. Our services can support this growth by ensuring your technology stack remains robust and scalable. If timing’s off, no worries — should I circle back next quarter?"
+        }
+      ]
+    },
+    {
+      "company": "CrowdStrike",
+      "domain": "crowdstrike.com",
+      "contact_name": "Dan K.",
+      "contact_title": "CTO",
+      "personalization_facts": {
+        "recent_signals": [
+          "CrowdStrike named AWS 2025 Global Security Partner & Global Marketplace Partner of the Year",
+          "CrowdStrike, AWS, and NVIDIA expand global cybersecurity startup accelerator to drive cloud and agentic AI innovation",
+          "CrowdStrike announced real-time protection for Entra ID and several new features including Falcon Identity Protection, Detection Posture Management, and AI-Generated Parsers",
+          "CrowdStrike named a leader in the 2026 Gartner Magic Quadrant for Endpoint Protection for the seventh consecutive time",
+          "CrowdStrike named the leader and fast mover in the 2026 GigaOm Radar Report for Identity Threat Detection and Response (ITDR)"
+        ],
+        "strategic_focus": [
+          "Expanding partnerships with major tech companies like AWS and NVIDIA",
+          "Focusing on cloud and AI-driven security solutions",
+          "Enhancing identity threat detection and response capabilities",
+          "Continuing leadership in endpoint protection and security innovation"
+        ],
+        "use_cases": [
+          "Enhancing cloud security through integration with AWS services",
+          "Leveraging AI and machine learning for real-time threat detection and response",
+          "Improving identity protection and detection posture management",
+          "Automating security workflows and analyst tasks"
+        ],
+        "partners_mentioned": [
+          "AWS",
+          "NVIDIA"
+        ],
+        "hiring_signals": [
+          "Launch Internship Program for sophomore level students (Class of 2027)"
+        ],
+        "pain_points": [
+          "Need to stay ahead of evolving cybersecurity threats",
+          "Pressure to maintain leadership in a highly competitive market",
+          "Challenges in integrating and scaling new technologies and partnerships"
+        ]
+      },
+      "emails": [
+        {
+          "step": 1,
+          "subject": "Congratulations on Your AWS 2025 Global Security Partner of the Year Award!",
+          "body": "Dan, huge congrats on being named AWS 2025 Global Security Partner of the Year! Your leadership in cloud security is truly inspiring. We specialize in seamless integrations and can help you scale your infrastructure without adding technical debt. Our architecture is designed for faster integration and fewer dependencies, ensuring your systems stay robust and scalable. Want me to share our architecture overview and how it plugs into your stack?"
+        },
+        {
+          "step": 2,
+          "subject": "Staying Ahead of Evolving Cybersecurity Threats",
+          "body": "Thanks for the quick response, Dan. I noticed you mentioned the pressure to stay ahead of evolving threats. Our integration services can help you maintain your leadership by ensuring real-time threat detection and response. We’ve successfully integrated AI-driven solutions with AWS services, enhancing cloud security and reducing the complexity of your tech stack. How about a 15-minute walkthrough of a recent case study?"
+        },
+        {
+          "step": 3,
+          "subject": "Expanding Partnerships and Driving Innovation",
+          "body": "Dan, I see you’re expanding partnerships with AWS and NVIDIA, and launching an internship program for sophomores. That’s exciting growth! Our team can support your strategic focus on cloud and AI-driven security solutions. We’ve helped other leaders enhance their identity threat detection and response capabilities. If timing’s off, no worries — should I circle back next quarter?"
+        }
+      ]
+    },
+    {
+      "company": "Snowflake",
+      "domain": "snowflake.com",
+      "contact_name": "Sreedhar Rao",
+      "contact_title": "CTO",
+      "personalization_facts": {
+        "recent_signals": [
+          "Snowflake has announced updates to its Snowflake Partner Network (SPN) for FY25, aimed at driving new customer acquisition and supporting its growth to $10B by 2030.",
+          "Snowflake is hosting a major conference in San Francisco from June 1-4, 2026, focusing on Data, Apps, and AI, with opportunities for partners to showcase innovations and build connections.",
+          "Snowflake has awarded 33 partners in the 2025 Snowflake Partner Awards, recognizing their customer-focused innovation.",
+          "Snowflake has acquired Natoma to enhance governance for AI agents, addressing concerns around rogue AI.",
+          "Snowflake has launched Snowflake CoCo, a coding agent built for data, which is now available for use in the modern data stack.",
+          "Snowflake has partnered with Thomson Reuters to power trusted enterprise AI at scale and with Sanofi to accelerate AI-powered drug development."
+        ],
+        "strategic_focus": [
+          "Expanding the Snowflake Partner Network to drive new customer acquisition and support long-term growth.",
+          "Investing in AI and machine learning capabilities, including the development of AI agents and tools like Snowflake CoCo.",
+          "Enhancing data governance and security, particularly in the context of AI, through acquisitions like Natoma.",
+          "Building a strong presence in the data and AI ecosystem through partnerships and major industry events."
+        ],
+        "use_cases": [
+          "Enhancing data governance and security for AI applications.",
+          "Accelerating AI and machine learning workloads with Snowflake CoCo.",
+          "Supporting enterprise-scale AI initiatives, such as those in drug development and enterprise data management.",
+          "Leveraging the Snowflake Partner Network to expand market reach and drive new customer acquisition."
+        ],
+        "partners_mentioned": [
+          "Thomson Reuters",
+          "Sanofi",
+          "Natoma"
+        ],
+        "hiring_signals": [
+          "Snowflake is hiring an AI Product Sales Specialist to drive sales execution for AI/ML workloads within the Enterprise market.",
+          "Snowflake is seeking a Senior Principal Product Marketing Manager to lead the strategy and execution of product launches."
+        ],
+        "pain_points": [
+          "Managing and governing AI agents to prevent rogue behavior and ensure trust.",
+          "Scaling AI and machine learning initiatives across the enterprise while maintaining data security and compliance.",
+          "Driving new customer acquisition and expanding market reach through effective partnerships."
+        ]
+      },
+      "emails": [
+        {
+          "step": 1,
+          "subject": "Complementing Snowflake CoCo with Advanced Integration",
+          "body": "Sreedhar, I noticed Snowflake's recent launch of Snowflake CoCo and your focus on AI governance. I believe our integration services can enhance your data security and drive innovation in your AI initiatives. Our architecture is designed to reduce complexity and scale seamlessly with your infrastructure. Want me to share our architecture overview and how it plugs into your stack?"
+        },
+        {
+          "step": 2,
+          "subject": "Addressing AI Governance Challenges",
+          "body": "Sreedhar, following up on our previous discussion. Managing and governing AI agents to prevent rogue behavior is a critical challenge. Our integration services can help ensure trust and compliance while scaling your AI initiatives. For example, we recently helped a client enhance data governance and security for their AI applications, resulting in a 30% reduction in compliance issues. Would you be interested in a 15-minute walkthrough of a similar case study?"
+        },
+        {
+          "step": 3,
+          "subject": "Aligning with Snowflake's Strategic Growth",
+          "body": "Sreedhar, I see Snowflake is expanding the Partner Network and investing heavily in AI and ML. Your focus on long-term growth and innovation is inspiring. We're currently helping clients like Thomson Reuters and Sanofi accelerate their AI and ML workloads. If timing's off, no worries — should I circle back next quarter? Or, happy to share a concrete use case if that's more useful than another email."
+        }
+      ]
+    },
+    {
+      "company": "SoftwareOne",
+      "domain": "softwareone.com",
+      "contact_name": "Alex Galbraith",
+      "contact_title": "CTO",
+      "personalization_facts": {
+        "recent_signals": [
+          "SoftwareOne has launched a tender offer to acquire all outstanding Crayon shares, combining two leading global providers of software and cloud solutions.",
+          "SoftwareOne reported a revenue growth of 46.0% in Q3 2025 and 8.6% year-to-date, reflecting the Crayon acquisition and a positive underlying performance trend.",
+          "SoftwareOne achieved the AWS Generative AI Services Competency, helping clients build smarter, faster, and more responsible AI solutions on AWS.",
+          "SoftwareOne is creating 100 jobs in Ireland as part of a major expansion of its Irish operations."
+        ],
+        "strategic_focus": [
+          "Expansion through acquisitions, such as the Crayon acquisition, to enhance global presence and service offerings.",
+          "Growth in revenue and profitability, with a focus on like-for-like revenue growth and margin expansion.",
+          "Investment in advanced technologies, including generative AI, to provide cutting-edge solutions to clients.",
+          "Expansion of operations and workforce, particularly in strategic locations like Ireland."
+        ],
+        "use_cases": [
+          "Leveraging the Crayon acquisition to offer comprehensive software and cloud solutions to clients.",
+          "Utilizing AWS Generative AI Services to help businesses build smarter, faster, and more responsible AI solutions.",
+          "Supporting clients in their digital transformation and cloud migration efforts."
+        ],
+        "partners_mentioned": [
+          "Crayon",
+          "AWS"
+        ],
+        "hiring_signals": [
+          "Creating 100 jobs in Ireland as part of a major expansion.",
+          "Ongoing job postings on the SoftwareOne careers page, indicating active hiring across various roles."
+        ],
+        "pain_points": [
+          "Integration challenges following the Crayon acquisition, ensuring seamless service delivery and client satisfaction.",
+          "Maintaining high growth rates and profitability while expanding operations and workforce."
+        ]
+      },
+      "emails": [
+        {
+          "step": 1,
+          "subject": "Congratulations on the Crayon Acquisition and Revenue Growth",
+          "body": "Alex, congratulations on the successful acquisition of Crayon and the impressive 46.0% revenue growth in Q3. That’s a significant milestone. How can we support your integration efforts and ensure a smooth transition? Our architecture is designed to reduce complexity and scale seamlessly with your infrastructure. Want me to share our architecture overview and how it plugs into your stack?"
+        },
+        {
+          "step": 2,
+          "subject": "Ensuring Seamless Integration Post-Crayon",
+          "body": "Thanks for the previous email, Alex. I know integration challenges can be a pain, especially with the Crayon acquisition. Our services are specifically designed to ensure seamless service delivery and client satisfaction. For example, we helped a client integrate a similar platform in just 30 days, reducing their technical debt by 40%. Interested in a 15-minute walkthrough of how we can support you?"
+        },
+        {
+          "step": 3,
+          "subject": "Supporting Your Strategic Growth and Expansion",
+          "body": "Alex, I know inboxes can be brutal, but I wanted to touch base one last time. Your focus on expansion and advanced technologies, like the 100 jobs in Ireland and the AWS Generative AI Services Competency, is impressive. Our team can help you scale your operations efficiently and maintain high growth rates. If timing's off, no worries — should I circle back next quarter?"
+        }
+      ]
+    }
+  ]
+}

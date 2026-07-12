@@ -22,6 +22,8 @@ import logging
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Request, status
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import JSONResponse
 from slowapi.util import get_remote_address
 from sqlalchemy.orm import Session
 
@@ -30,7 +32,7 @@ from db.Crud.user import count_users, create_user, get_user_by_email
 from db.schemas.user import Token, UserCreate, UserLogin, UserResponse
 from services.audit_log import audit, mask_email
 from services.auth_service import create_access_token, hash_password, verify_password
-from services.rate_limit import limiter
+from services.rate_limit import LOGIN_LIMIT, REGISTER_LIMIT, limiter
 from services.security import revoke_token
 
 logger = logging.getLogger(__name__)
@@ -45,7 +47,7 @@ router = APIRouter()
     status_code=status.HTTP_201_CREATED,
     summary="Register the admin user (first-run only)",
 )
-@limiter.limit("3/minute")  # prevent abuse of the public endpoint
+@limiter.limit(REGISTER_LIMIT)  # public endpoint — env-tunable, default 3/min
 def register(request: Request, body: UserCreate, db: Session = Depends(get_db)):
     ip = get_remote_address(request)
 
@@ -74,7 +76,10 @@ def register(request: Request, body: UserCreate, db: Session = Depends(get_db)):
     logger.info("Admin account created: id=%d", user.id)
     audit("registration_success", ip=ip, user_id=user.id,
           email=mask_email(user.email))
-    return user
+    return JSONResponse(
+        status_code=status.HTTP_201_CREATED,
+        content=jsonable_encoder(UserResponse.model_validate(user)),
+    )
 
 
 # ── Login (rate-limited) ───────────────────────────────────────────────────
@@ -84,7 +89,7 @@ def register(request: Request, body: UserCreate, db: Session = Depends(get_db)):
     response_model=Token,
     summary="Login and obtain a JWT",
 )
-@limiter.limit("5/minute")  # 5 attempts/min/IP → brute-force protection
+@limiter.limit(LOGIN_LIMIT)  # brute-force protection — env-tunable, default 5/min
 def login(request: Request, body: UserLogin, db: Session = Depends(get_db)):
     ip = get_remote_address(request)
     user = get_user_by_email(body.email, db)
@@ -112,10 +117,14 @@ def login(request: Request, body: UserLogin, db: Session = Depends(get_db)):
 
     audit("login_success", ip=ip, user_id=user.id, email=mask_email(user.email))
 
-    return Token(
+    token_response = Token(
         access_token=token,
         token_type="bearer",
         user=UserResponse.model_validate(user),
+    )
+    return JSONResponse(
+        status_code=status.HTTP_200_OK,
+        content=jsonable_encoder(token_response),
     )
 
 

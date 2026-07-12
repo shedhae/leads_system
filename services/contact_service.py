@@ -287,13 +287,138 @@ def find_email_hunter(first_name: str, last_name: str, domain: str) -> dict:
         return {"email": None, "status": "error"}
 
 
+# Sender identity used for the SMTP RCPT probe. Never actually sends mail —
+# the conversation is aborted before DATA. Override via env if a domain you
+# control gives better acceptance from strict receivers.
+_SMTP_PROBE_SENDER = os.getenv("SMTP_PROBE_SENDER", "verify@example.com")
+_SMTP_PROBE_TIMEOUT = 8
+
+_EMAIL_FORMAT_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def _confidence_from_result(status: str, is_smtp_valid: bool) -> int:
+    """
+    Map a verification outcome to a 0-100 reliability confidence.
+    Bands (consumed by the frontend badge):
+        90-100 highly reliable | 70-89 probably valid | 40-69 uncertain | <40 avoid sending
+    """
+    s = (status or "").lower()
+    if s == "deliverable":
+        return 95 if is_smtp_valid else 80          # mailbox confirmed vs. MX-only
+    if s == "risky":
+        return 55                                   # domain real, mailbox unconfirmed
+    if s == "unknown":
+        return 45
+    if s in ("undeliverable", "invalid"):
+        return 15
+    return 40
+
+
+def _finalize_verification(d: dict) -> dict:
+    """Attach a 0-100 confidence to a verification result dict."""
+    d["confidence"] = _confidence_from_result(d.get("status"), d.get("is_smtp_valid"))
+    return d
+
+
+def _verify_email_smtp(email: str) -> dict:
+    """
+    Local fallback verifier used when the Abstract API is unreachable, out of
+    quota, or unkeyed. Resolves the domain's MX records and runs an SMTP
+    RCPT-TO probe (no message is ever sent).
+
+    Returns the SAME schema as the Abstract success path so downstream
+    consumers (Agent 3) need no changes:
+        status         : deliverable | undeliverable | risky | unknown
+        is_format_valid / is_mx_valid / is_smtp_valid : bool
+        source         : "smtp"
+    """
+    base = {
+        "status": "unknown",
+        "status_detail": None,
+        "is_format_valid": False,
+        "is_smtp_valid": False,
+        "is_mx_valid": False,
+        "source": "smtp",
+    }
+
+    if not email or not _EMAIL_FORMAT_RE.match(email):
+        return _finalize_verification({**base, "status": "undeliverable", "status_detail": "bad_format"})
+    base["is_format_valid"] = True
+
+    domain = email.rsplit("@", 1)[-1].lower()
+
+    # ── 1. MX lookup (fall back to the domain's A record per RFC 5321) ──
+    try:
+        import dns.resolver
+
+        try:
+            answers = dns.resolver.resolve(domain, "MX")
+            mx_hosts = sorted(
+                (str(r.exchange).rstrip("."), r.preference) for r in answers
+            )
+            mx_hosts = [h for h, _ in mx_hosts]
+        except (dns.resolver.NoAnswer, dns.resolver.NXDOMAIN):
+            mx_hosts = []
+
+        if not mx_hosts:
+            # Implicit MX: try the domain itself if it resolves.
+            try:
+                dns.resolver.resolve(domain, "A")
+                mx_hosts = [domain]
+            except Exception:
+                return _finalize_verification({**base, "status": "undeliverable", "status_detail": "no_mx"})
+
+        base["is_mx_valid"] = True
+    except Exception as exc:
+        # DNS layer unavailable — can't conclude anything.
+        return _finalize_verification({**base, "status": "unknown", "status_detail": f"dns_error:{str(exc)[:40]}"})
+
+    # ── 2. SMTP RCPT probe against the first reachable MX ──
+    import smtplib
+    import socket
+
+    last_detail = "no_mx_reachable"
+    for host in mx_hosts[:3]:
+        try:
+            server = smtplib.SMTP(timeout=_SMTP_PROBE_TIMEOUT)
+            server.connect(host, 25)
+            server.helo(socket.getfqdn() or "localhost")
+            server.mail(_SMTP_PROBE_SENDER)
+            code, _ = server.rcpt(email)
+            try:
+                server.quit()
+            except Exception:
+                pass
+
+            if code in (250, 251):
+                return _finalize_verification({**base, "status": "deliverable",
+                        "is_smtp_valid": True, "status_detail": "rcpt_accepted"})
+            if code in (550, 551, 553, 554):
+                return _finalize_verification({**base, "status": "undeliverable",
+                        "status_detail": f"rcpt_rejected:{code}"})
+            # 450/451/452/greylisting/etc. — server won't confirm. Inconclusive.
+            last_detail = f"inconclusive:{code}"
+        except (smtplib.SMTPException, OSError) as exc:
+            last_detail = f"smtp_error:{str(exc)[:40]}"
+            continue
+
+    # MX exists but mailbox couldn't be confirmed (greylisting, blocked port 25,
+    # catch-all). Treat as risky rather than invalid — the domain is real.
+    return _finalize_verification({**base, "status": "risky", "status_detail": last_detail})
+
+
 @tool
 def validate_email_abstract(email: str) -> dict:
-    """Validate an email address via Abstract Email Validation API."""
+    """Validate an email address via Abstract Email Validation API.
+
+    Falls back to a local MX + SMTP probe when the API is unkeyed,
+    out of quota, or returns an error (so verification keeps working
+    even if the API token has a problem).
+    """
     if not email:
         return {"status": "invalid_input"}
     if not _ABSTRACT_EMAIL_KEY:
-        return {"status": "unavailable"}
+        return _verify_email_smtp(email)
 
     params = {
         "api_key": _ABSTRACT_EMAIL_KEY,
@@ -302,24 +427,25 @@ def validate_email_abstract(email: str) -> dict:
 
     try:
         resp = httpx.get(_ABSTRACT_EMAIL_BASE, params=params, timeout=_TIMEOUT)
-        if resp.status_code == 429:
-            return {"status": "quota_exceeded"}
-        if resp.status_code != 200:
-            return {"status": "error"}
+        if resp.status_code in (429, 401, 403) or resp.status_code != 200:
+            # Quota exhausted, bad/expired token, or server-side error —
+            # fall back to the local SMTP verifier instead of giving up.
+            return _verify_email_smtp(email)
 
         payload = resp.json() or {}
         deliverability = payload.get("email_deliverability", {}) or {}
         status = deliverability.get("status") or "unknown"
 
-        return {
+        return _finalize_verification({
             "status": status,
             "status_detail": deliverability.get("status_detail"),
             "is_format_valid": bool(deliverability.get("is_format_valid")),
             "is_smtp_valid": bool(deliverability.get("is_smtp_valid")),
             "is_mx_valid": bool(deliverability.get("is_mx_valid")),
-        }
+            "source": "abstract",
+        })
     except Exception:
-        return {"status": "error"}
+        return _verify_email_smtp(email)
 
 
 def _extract_name_from_linkedin_title(title: str) -> str:
